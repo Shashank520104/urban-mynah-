@@ -3,6 +3,28 @@ import { Product } from '../models/productModel';
 const API_BASE =
   import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
+export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'SHIPPED' | 'DELIVERED';
+
+export interface CustomerOrderDetails {
+  name: string;
+  phone: string;
+  address: string;
+  city: string;
+  pincode: string;
+}
+
+export interface OrderRecord {
+  id: string;
+  userId?: string;
+  customerDetails?: CustomerOrderDetails;
+  items: { productId: string; name: string; price: number; quantity: number }[];
+  totalAmount: number;
+  paymentMethod: string;
+  paymentStatus: 'PENDING' | 'PAID';
+  orderStatus: OrderStatus;
+  createdAt: string;
+}
+
 export async function fetchProductsFromApi(): Promise<Product[] | null> {
   try {
     const response = await fetch(`${API_BASE}/products`);
@@ -14,24 +36,24 @@ export async function fetchProductsFromApi(): Promise<Product[] | null> {
   }
 }
 
-export interface CustomerOrderDetails {
-  name: string;
-  phone: string;
-  address: string;
-  city: string;
-  pincode: string;
-}
-
 export async function createOrderApi(
   items: { productId: string; name: string; price: number; quantity: number }[],
   paymentMethod = 'UPI',
   customerDetails?: CustomerOrderDetails
 ): Promise<{ ok: boolean; orderId?: string }> {
   try {
+    const token = localStorage.getItem('urban_mynah_token');
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
     const response = await fetch(`${API_BASE}/orders`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items, paymentMethod, customerDetails })
+      headers,
+      body: JSON.stringify({ items, paymentMethod, customerDetails }),
     });
     if (!response.ok) return { ok: false };
     const data = await response.json().catch(() => ({}));
@@ -40,6 +62,52 @@ export async function createOrderApi(
     return { ok: true, orderId };
   } catch {
     return { ok: false };
+  }
+}
+
+export async function fetchMyOrdersApi(token: string): Promise<OrderRecord[]> {
+  try {
+    const response = await fetch(`${API_BASE}/orders/my`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) return [];
+    const data = await response.json();
+    return Array.isArray(data.orders) ? data.orders : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchAllOrdersApi(token: string): Promise<OrderRecord[]> {
+  try {
+    const response = await fetch(`${API_BASE}/orders`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) return [];
+    const data = await response.json();
+    return Array.isArray(data.orders) ? data.orders : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function updateOrderStatusApi(
+  token: string,
+  orderId: string,
+  orderStatus: OrderStatus
+): Promise<{ success: boolean; order?: OrderRecord; message?: string }> {
+  try {
+    const response = await fetch(`${API_BASE}/orders/${orderId}/status`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ orderStatus }),
+    });
+    return response.json();
+  } catch {
+    return { success: false, message: 'Network error.' };
   }
 }
 
@@ -53,7 +121,7 @@ export async function createCustomisationApi(payload: {
     const response = await fetch(`${API_BASE}/customisations`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
     });
     return response.ok;
   } catch {
@@ -66,7 +134,7 @@ export async function subscribeNewsletterApi(email: string): Promise<boolean> {
     const response = await fetch(`${API_BASE}/newsletter`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email })
+      body: JSON.stringify({ email }),
     });
     return response.ok;
   } catch {

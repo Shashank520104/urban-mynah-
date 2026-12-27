@@ -10,7 +10,7 @@ import {
 import {
   NewProductInput,
   deleteProductApi,
-  fetchCatalogChanges,
+  fetchAllProductsApi,
   publishProductApi,
   updateProductApi,
 } from '../models/productApiModel';
@@ -87,31 +87,22 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const [activeCategory, setActiveCategory] = useState<CategoryType>('WALL HANGING');
 
-  const [customProducts, setCustomProducts] = useState<Product[]>([]);
-  const [deletedProductIds, setDeletedProductIds] = useState<string[]>([]);
+  const [allProducts, setAllProducts] = useState<Product[]>(CANVA_PRODUCTS);
 
   useEffect(() => {
     const loadCatalog = async () => {
-      const changes = await fetchCatalogChanges();
-      if (changes) {
-        setCustomProducts(changes.customProducts);
-        setDeletedProductIds(changes.deletedProductIds);
+      const apiProducts = await fetchAllProductsApi();
+      if (apiProducts && apiProducts.length > 0) {
+        setAllProducts(apiProducts);
       }
     };
     loadCatalog();
   }, []);
 
-  const allProducts = useMemo(() => {
-    const baseProducts = CANVA_PRODUCTS.filter(
-      (p) => !deletedProductIds.includes(p.id)
-    );
-    return [...customProducts, ...baseProducts];
-  }, [customProducts, deletedProductIds]);
-
   const publishNewProduct = async (token: string, input: NewProductInput) => {
     const result = await publishProductApi(token, input);
     if (result.success && result.data) {
-      setCustomProducts((prev) => [result.data!, ...prev]);
+      setAllProducts((prev) => [result.data!, ...prev]);
       showToast(`Published "${result.data.name}" to website!`);
     }
     return { success: result.success, message: result.message };
@@ -124,7 +115,7 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   ) => {
     const result = await updateProductApi(token, productId, updates);
     if (result.success && result.data) {
-      setCustomProducts((prev) =>
+      setAllProducts((prev) =>
         prev.map((p) => (p.id === productId ? result.data! : p))
       );
       showToast(`Updated "${result.data.name}"!`);
@@ -135,10 +126,7 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const removeCatalogProduct = async (token: string, productId: string) => {
     const result = await deleteProductApi(token, productId);
     if (result.success) {
-      setCustomProducts((prev) => prev.filter((p) => p.id !== productId));
-      setDeletedProductIds((prev) =>
-        prev.includes(productId) ? prev : [...prev, productId]
-      );
+      setAllProducts((prev) => prev.filter((p) => p.id !== productId));
       showToast('Product removed from website.');
     }
     return { success: result.success, message: result.message };

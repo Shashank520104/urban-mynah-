@@ -3,11 +3,6 @@ import { BadgeType, CategoryType, Product } from './productModel';
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
-export interface CatalogChanges {
-  customProducts: Product[];
-  deletedProductIds: string[];
-}
-
 export interface NewProductInput {
   name: string;
   price: number;
@@ -19,12 +14,12 @@ export interface NewProductInput {
   materials?: string;
 }
 
-export async function fetchCatalogChanges(): Promise<CatalogChanges | null> {
+export async function fetchAllProductsApi(): Promise<Product[] | null> {
   try {
     const res = await fetch(`${API_BASE_URL}/products`);
     const body = await res.json();
-    if (res.ok && body.success && body.data) {
-      return body.data as CatalogChanges;
+    if (res.ok && body.success && Array.isArray(body.products)) {
+      return body.products as Product[];
     }
     return null;
   } catch {

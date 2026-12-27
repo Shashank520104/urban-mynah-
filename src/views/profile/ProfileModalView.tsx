@@ -14,11 +14,19 @@ import {
   Trash2,
   Package,
   Pencil,
+  ClipboardList,
 } from 'lucide-react';
 import { useShopController } from '../../controllers/useShopController';
 import { useAuthController } from '../../controllers/useAuthController';
 import { Role } from '../../models/authModel';
 import { BadgeType, CATEGORIES, CategoryType } from '../../models/productModel';
+import {
+  OrderRecord,
+  OrderStatus,
+  fetchAllOrdersApi,
+  fetchMyOrdersApi,
+  updateOrderStatusApi,
+} from '../../services/api';
 
 export const ProfileModalView: React.FC = () => {
   const {
@@ -57,7 +65,9 @@ export const ProfileModalView: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const [adminTab, setAdminTab] = useState<'users' | 'products'>('products');
+  const [adminTab, setAdminTab] = useState<'users' | 'products' | 'orders'>('products');
+  const [myOrders, setMyOrders] = useState<OrderRecord[]>([]);
+  const [allOrders, setAllOrders] = useState<OrderRecord[]>([]);
   const [prodName, setProdName] = useState('');
   const [prodPrice, setProdPrice] = useState('');
   const [prodCategory, setProdCategory] = useState<CategoryType>('WALL HANGING');
@@ -68,10 +78,17 @@ export const ProfileModalView: React.FC = () => {
   const [editingProdId, setEditingProdId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isProfileOpen && user?.role === 'ADMIN') {
+    if (!isProfileOpen || !user || !token) return;
+
+    if (user.role === 'ADMIN') {
       loadAllUsers();
+      fetchAllOrdersApi(token).then(setAllOrders);
+    } else if (user.role === 'MANAGER') {
+      fetchAllOrdersApi(token).then(setAllOrders);
+    } else {
+      fetchMyOrdersApi(token).then(setMyOrders);
     }
-  }, [isProfileOpen, user?.role]);
+  }, [isProfileOpen, user?.role, token]);
 
   if (!isProfileOpen) return null;
 
@@ -162,6 +179,19 @@ export const ProfileModalView: React.FC = () => {
       setProdMsg(result.message || 'Product deleted.');
     } else {
       setProdMsg(result.message || 'Could not delete product.');
+    }
+  };
+
+  const handleOrderStatusChange = async (
+    orderId: string,
+    newStatus: OrderStatus
+  ) => {
+    if (!token) return;
+    const res = await updateOrderStatusApi(token, orderId, newStatus);
+    if (res.success && res.order) {
+      setAllOrders((prev) =>
+        prev.map((o) => (o.id === orderId ? res.order! : o))
+      );
     }
   };
 
@@ -336,28 +366,70 @@ export const ProfileModalView: React.FC = () => {
               </div>
 
               {user.role === 'USER' && (
-                <div className="p-4 bg-[#FAF9F7] border border-[#E8E8E8] rounded-xs flex items-center justify-between gap-3">
-                  <div>
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-black">
-                      Your Studio Bag & Orders
-                    </h4>
-                    <p className="text-[11px] text-gray-500">
-                      {cartItemCount > 0
-                        ? `You have ${cartItemCount} item(s) ready in your bag.`
-                        : 'Browse handcrafted pieces and add items to your bag.'}
-                    </p>
+                <div className="space-y-3">
+                  <div className="p-4 bg-[#FAF9F7] border border-[#E8E8E8] rounded-xs flex items-center justify-between gap-3">
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-black">
+                        Your Studio Bag & Orders
+                      </h4>
+                      <p className="text-[11px] text-gray-500">
+                        {cartItemCount > 0
+                          ? `You have ${cartItemCount} item(s) ready in your bag.`
+                          : 'Browse handcrafted pieces and add items to your bag.'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsProfileOpen(false);
+                        setIsCartOpen(true);
+                      }}
+                      className="px-3 py-1.5 bg-[#1C1C1A] hover:bg-black text-white text-[10px] font-bold uppercase tracking-wider rounded-xs flex items-center gap-1.5 shrink-0"
+                    >
+                      <ShoppingBag className="w-3.5 h-3.5" />
+                      <span>View Bag</span>
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsProfileOpen(false);
-                      setIsCartOpen(true);
-                    }}
-                    className="px-3 py-1.5 bg-[#1C1C1A] hover:bg-black text-white text-[10px] font-bold uppercase tracking-wider rounded-xs flex items-center gap-1.5 shrink-0"
-                  >
-                    <ShoppingBag className="w-3.5 h-3.5" />
-                    <span>View Bag</span>
-                  </button>
+
+                  <div className="p-4 bg-[#FAF9F7] border border-[#E8E8E8] rounded-xs space-y-2.5">
+                    <h4 className="text-xs font-bold uppercase tracking-widest text-black flex items-center gap-1.5">
+                      <ClipboardList className="w-4 h-4 text-[#1C1C1A]" />
+                      <span>My Orders ({myOrders.length})</span>
+                    </h4>
+
+                    {myOrders.length === 0 ? (
+                      <p className="text-[11px] text-gray-400 uppercase tracking-wider text-center py-2">
+                        No orders placed yet.
+                      </p>
+                    ) : (
+                      <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
+                        {myOrders.map((ord) => (
+                          <div
+                            key={ord.id}
+                            className="p-2.5 bg-white border border-[#E5E5E5] rounded-xs space-y-1 text-xs"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono font-bold text-black text-[11px]">
+                                {ord.id}
+                              </span>
+                              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#FDE7B8] text-[#1C1C1A]">
+                                {ord.orderStatus}
+                              </span>
+                            </div>
+                            <div className="text-[10px] text-gray-500">
+                              {ord.items.map((i) => `${i.name} ×${i.quantity}`).join(', ')}
+                            </div>
+                            <div className="flex items-center justify-between text-[11px] font-bold text-black pt-1">
+                              <span>₹ {ord.totalAmount}</span>
+                              <span className="text-[10px] font-normal text-gray-500">
+                                {ord.paymentMethod} · {ord.paymentStatus}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -400,6 +472,46 @@ export const ProfileModalView: React.FC = () => {
                     </div>
                   )}
 
+                  {user.role === 'MANAGER' && (
+                    <div className="space-y-2 pt-2 border-t border-[#E5E5E5]">
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500">
+                        Customer Orders ({allOrders.length})
+                      </p>
+                      <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                        {allOrders.map((ord) => (
+                          <div
+                            key={ord.id}
+                            className="p-2 bg-white border border-[#E5E5E5] rounded-xs flex items-center justify-between gap-2 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <span className="font-mono font-bold text-black block truncate text-[11px]">
+                                {ord.id} · ₹ {ord.totalAmount}
+                              </span>
+                              <span className="text-[10px] text-gray-500 block truncate">
+                                {ord.customerDetails?.name || 'Guest'}
+                              </span>
+                            </div>
+                            <select
+                              value={ord.orderStatus}
+                              onChange={(e) =>
+                                handleOrderStatusChange(
+                                  ord.id,
+                                  e.target.value as OrderStatus
+                                )
+                              }
+                              className="text-[10px] font-bold uppercase tracking-wider px-2 py-1 border border-[#DCDCDC] rounded-xs bg-[#FAF9F7] focus:outline-none focus:border-black"
+                            >
+                              <option value="PENDING">PENDING</option>
+                              <option value="CONFIRMED">CONFIRMED</option>
+                              <option value="SHIPPED">SHIPPED</option>
+                              <option value="DELIVERED">DELIVERED</option>
+                            </select>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   {user.role === 'ADMIN' && (
                     <div className="space-y-3 pt-2 border-t border-[#E5E5E5]">
 
@@ -415,6 +527,18 @@ export const ProfileModalView: React.FC = () => {
                         >
                           <Package className="w-3.5 h-3.5" />
                           <span>Products ({allProducts.length})</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAdminTab('orders')}
+                          className={`text-[11px] font-bold uppercase tracking-widest flex items-center gap-1 pb-1 border-b-2 ${
+                            adminTab === 'orders'
+                              ? 'border-black text-black'
+                              : 'border-transparent text-gray-400 hover:text-black'
+                          }`}
+                        >
+                          <ClipboardList className="w-3.5 h-3.5" />
+                          <span>Orders ({allOrders.length})</span>
                         </button>
                         <button
                           type="button"
@@ -557,17 +681,15 @@ export const ProfileModalView: React.FC = () => {
                                   </div>
                                 </div>
                                 <div className="flex items-center gap-1.5 shrink-0">
-                                  {p.id.length === 24 && (
-                                    <button
-                                      type="button"
-                                      onClick={() => startEditProduct(p)}
-                                      className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-black hover:bg-gray-100 border border-[#DCDCDC] rounded-xs flex items-center gap-1"
-                                      title="Edit product"
-                                    >
-                                      <Pencil className="w-3 h-3" />
-                                      <span>Edit</span>
-                                    </button>
-                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => startEditProduct(p)}
+                                    className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-black hover:bg-gray-100 border border-[#DCDCDC] rounded-xs flex items-center gap-1"
+                                    title="Edit product"
+                                  >
+                                    <Pencil className="w-3 h-3" />
+                                    <span>Edit</span>
+                                  </button>
                                   <button
                                     type="button"
                                     onClick={() => handleDeleteProduct(p.id)}
@@ -581,6 +703,64 @@ export const ProfileModalView: React.FC = () => {
                               </div>
                             ))}
                           </div>
+                        </div>
+                      )}
+
+                      {adminTab === 'orders' && (
+                        <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                          {allOrders.length === 0 ? (
+                            <p className="text-[11px] text-gray-400 uppercase tracking-wider text-center py-3">
+                              No customer orders yet.
+                            </p>
+                          ) : (
+                            allOrders.map((ord) => (
+                              <div
+                                key={ord.id}
+                                className="p-2.5 bg-white border border-[#E5E5E5] rounded-xs space-y-1.5 text-xs"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-mono font-bold text-black text-[11px]">
+                                    {ord.id}
+                                  </span>
+                                  <select
+                                    value={ord.orderStatus}
+                                    onChange={(e) =>
+                                      handleOrderStatusChange(
+                                        ord.id,
+                                        e.target.value as OrderStatus
+                                      )
+                                    }
+                                    className="text-[10px] font-bold uppercase tracking-wider px-2 py-1 border border-[#DCDCDC] rounded-xs bg-[#FAF9F7] focus:outline-none focus:border-black"
+                                  >
+                                    <option value="PENDING">PENDING</option>
+                                    <option value="CONFIRMED">CONFIRMED</option>
+                                    <option value="SHIPPED">SHIPPED</option>
+                                    <option value="DELIVERED">DELIVERED</option>
+                                  </select>
+                                </div>
+                                {ord.customerDetails && (
+                                  <div className="text-[10px] text-gray-600">
+                                    {ord.customerDetails.name} ·{' '}
+                                    {ord.customerDetails.phone} ·{' '}
+                                    {ord.customerDetails.address},{' '}
+                                    {ord.customerDetails.city} -{' '}
+                                    {ord.customerDetails.pincode}
+                                  </div>
+                                )}
+                                <div className="text-[10px] text-gray-500">
+                                  {ord.items
+                                    .map((i) => `${i.name} ×${i.quantity}`)
+                                    .join(', ')}
+                                </div>
+                                <div className="flex items-center justify-between text-[11px] font-bold text-black">
+                                  <span>₹ {ord.totalAmount}</span>
+                                  <span className="text-[10px] font-normal text-gray-500">
+                                    {ord.paymentMethod} · {ord.paymentStatus}
+                                  </span>
+                                </div>
+                              </div>
+                            ))
+                          )}
                         </div>
                       )}
 
