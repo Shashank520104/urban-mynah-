@@ -35,6 +35,7 @@ import {
   fetchAllOrdersApi,
   fetchCustomisationsApi,
   fetchMyOrdersApi,
+  updateCustomisationStatusApi,
   updateOrderStatusApi,
   verifyOrderPaymentApi,
 } from '../../services/api';
@@ -240,6 +241,33 @@ export const ProfileModalView: React.FC = () => {
         prev.map((o) => (o.id === orderId ? res.order! : o))
       );
     }
+  };
+
+  const handleCustomisationStatusChange = async (
+    id: string,
+    status: 'NEW' | 'IN_PROGRESS' | 'COMPLETED'
+  ) => {
+    if (!token) return;
+    const res = await updateCustomisationStatusApi(token, id, status);
+    if (res.success && res.customisation) {
+      setCustomisations((prev) =>
+        prev.map((c) => (c.id === id ? res.customisation! : c))
+      );
+    }
+  };
+
+  const formatCustomKey = (key: string): string => {
+    const map: Record<string, string> = {
+      preferredSize: 'Size',
+      stoneChoice: 'Crystal',
+      favoriteCharacter: 'Character',
+      aestheticStyle: 'Style',
+      packSize: 'Pack',
+      sideBangles: 'Side Bangles',
+      colour: 'Colour',
+      coverage: 'Coverage',
+    };
+    return map[key] || key;
   };
 
   return (
@@ -863,17 +891,37 @@ export const ProfileModalView: React.FC = () => {
                                 className="p-2.5 bg-white border border-[#E5E5E5] rounded-xs space-y-1 text-xs"
                               >
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="font-bold text-black text-[11px] uppercase">
-                                    {c.productName}
-                                  </span>
-                                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#FDE7B8] text-[#1C1C1A]">
-                                    {formatCategoryLabel(c.category)}
-                                  </span>
+                                  <div className="min-w-0">
+                                    <span className="font-bold text-black text-[11px] uppercase block truncate">
+                                      {c.productName}
+                                    </span>
+                                    <span className="text-[10px] text-gray-400">
+                                      {formatCategoryLabel(c.category)} ·{' '}
+                                      {new Date(c.createdAt).toLocaleDateString('en-IN', {
+                                        day: '2-digit',
+                                        month: 'short',
+                                      })}
+                                    </span>
+                                  </div>
+                                  <select
+                                    value={c.status}
+                                    onChange={(e) =>
+                                      handleCustomisationStatusChange(
+                                        c.id,
+                                        e.target.value as 'NEW' | 'IN_PROGRESS' | 'COMPLETED'
+                                      )
+                                    }
+                                    className="text-[10px] font-bold uppercase tracking-wider px-2 py-1 border border-[#DCDCDC] rounded-xs bg-[#FAF9F7] focus:outline-none focus:border-black shrink-0"
+                                  >
+                                    <option value="NEW">NEW</option>
+                                    <option value="IN_PROGRESS">IN_PROGRESS</option>
+                                    <option value="COMPLETED">COMPLETED</option>
+                                  </select>
                                 </div>
                                 {Object.keys(c.details || {}).length > 0 && (
                                   <div className="text-[10px] text-gray-600">
                                     {Object.entries(c.details)
-                                      .map(([k, v]) => `${k}: ${v}`)
+                                      .map(([k, v]) => `${formatCustomKey(k)}: ${v}`)
                                       .join(' · ')}
                                   </div>
                                 )}

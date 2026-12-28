@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Sparkles, MessageCircle, Check, Eye } from 'lucide-react';
 import { useShopController } from '../../controllers/useShopController';
+import { formatCategoryLabel } from '../../models/productModel';
 import { createCustomisationApi } from '../../services/api';
 
 export const CustomisationModalView: React.FC = () => {
@@ -25,6 +26,7 @@ export const CustomisationModalView: React.FC = () => {
   const [aestheticStyle, setAestheticStyle] = useState<'Dark Aesthetic' | 'Light Aesthetic'>('Dark Aesthetic');
   const [showMoreExamples, setShowMoreExamples] = useState(false);
   const [packSize, setPackSize] = useState<'Single Piece (1)' | 'Pack of 3' | 'Pack of 6'>('Pack of 3');
+  const [savedBanner, setSavedBanner] = useState<string | null>(null);
 
   if (!isCustomisationOpen) return null;
 
@@ -99,13 +101,19 @@ export const CustomisationModalView: React.FC = () => {
     );
 
     window.open(`https://wa.me/917019061213?text=${msg}`, '_blank');
-    setIsCustomisationOpen(false);
-    showToast('Redirecting to WhatsApp with Artisan Sriwani...');
+    setSavedBanner('Customisation request saved! You can continue on WhatsApp or close this window.');
+    showToast('Customisation request saved & WhatsApp opened!');
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div
+      onClick={() => setIsCustomisationOpen(false)}
+      className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+    >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Studio Customisation"
         className="w-full max-w-lg bg-white shadow-2xl rounded-xs overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
@@ -118,7 +126,11 @@ export const CustomisationModalView: React.FC = () => {
             </span>
           </div>
           <button
-            onClick={() => setIsCustomisationOpen(false)}
+            onClick={() => {
+              setSavedBanner(null);
+              setIsCustomisationOpen(false);
+            }}
+            aria-label="Close Customisation"
             className="p-1 rounded-full hover:bg-gray-300 text-black transition-colors"
             title="Close Customisation"
           >
@@ -127,8 +139,13 @@ export const CustomisationModalView: React.FC = () => {
         </div>
 
         <form onSubmit={handleSendWhatsApp} className="p-5 sm:p-6 space-y-4">
+          {savedBanner && (
+            <div className="p-2.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] rounded-xs font-medium">
+              {savedBanner}
+            </div>
+          )}
           <div className="text-xs text-gray-600 leading-relaxed">
-            Personalize <strong>{targetName}</strong> ({currentCategory}) with your custom preferences:
+            Personalize <strong>{targetName}</strong> ({formatCategoryLabel(currentCategory)}) with your custom preferences:
           </div>
 
           {isBangles && (

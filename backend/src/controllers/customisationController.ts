@@ -4,10 +4,41 @@ import { CustomisationRequest } from '../models/customisationModel.js';
 
 export function getCustomisations(_req: Request, res: Response): void {
   const store = readStore();
+  const list = [...store.customisations].reverse();
   res.json({
     success: true,
-    count: store.customisations.length,
-    customisations: store.customisations
+    count: list.length,
+    customisations: list,
+  });
+}
+
+export function updateCustomisationStatus(req: Request, res: Response): void {
+  const id = String(req.params.id);
+  const { status } = req.body as { status?: string };
+  const valid = ['NEW', 'IN_PROGRESS', 'COMPLETED'];
+
+  if (!status || !valid.includes(status)) {
+    res.status(400).json({
+      success: false,
+      message: `Invalid status. Allowed: ${valid.join(', ')}`,
+    });
+    return;
+  }
+
+  const store = readStore();
+  const item = store.customisations.find((c) => c.id === id);
+  if (!item) {
+    res.status(404).json({ success: false, message: 'Customisation request not found.' });
+    return;
+  }
+
+  item.status = status as CustomisationRequest['status'];
+  writeStore(store);
+
+  res.status(200).json({
+    success: true,
+    message: `Status updated to ${status}.`,
+    customisation: item,
   });
 }
 

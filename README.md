@@ -134,3 +134,34 @@ For local testing, one admin account is seeded on server startup:
 - `npm run dev` — Start Vite dev server
 - `npx tsc --noEmit` — Run TypeScript check
 - `npm run build` — Build production bundle
+
+---
+
+## Production Deployment (Vercel + Render)
+
+### Backend Environment Variables (Render / Railway)
+
+| Variable | Description |
+| :--- | :--- |
+| `PORT` | Server port (default `5000`) |
+| `JWT_SECRET` | Strong random secret for signing JWT tokens |
+| `JWT_EXPIRES_IN` | Token lifetime (e.g. `1d`) |
+| `ADMIN_PASSWORD` | Strong password for seeded `admin@urbanmynah.com` |
+| `ALLOWED_ORIGINS` | Comma-separated frontend URLs (e.g. `https://urbanmynah.com`) |
+| `MONGO_URI` | MongoDB Atlas connection string |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name for persistent image uploads |
+| `CLOUDINARY_API_KEY` | Cloudinary API key |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret |
+| `UPI_ID` | Studio UPI ID (`7019061213@kotakbank`) |
+| `UPI_PAYEE_NAME` | Payee name (`Urban Mynah Studio`) |
+| `SMTP_HOST` | SMTP host (e.g. `smtp.gmail.com`) |
+| `SMTP_PORT` | SMTP port (`587` or `465`) |
+| `SMTP_USER` | Studio email address |
+| `SMTP_PASS` | SMTP / Google App Password |
+| `SMTP_FROM` | Sender email shown on order emails |
+
+### Frontend Environment Variables (Vercel)
+
+| Variable | Description |
+| :--- | :--- |
+| `VITE_API_URL` | Deployed backend API URL (e.g. `https://your-backend.onrender.com/api`) |

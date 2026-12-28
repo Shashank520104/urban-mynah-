@@ -226,6 +226,26 @@ export async function fetchCustomisationsApi(
   }
 }
 
+export async function updateCustomisationStatusApi(
+  token: string,
+  id: string,
+  status: 'NEW' | 'IN_PROGRESS' | 'COMPLETED'
+): Promise<{ success: boolean; customisation?: CustomisationRecord }> {
+  try {
+    const response = await fetch(`${API_BASE}/customisations/${id}/status`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ status }),
+    });
+    return response.json();
+  } catch {
+    return { success: false };
+  }
+}
+
 export async function createCustomisationApi(payload: {
   productName: string;
   category: string;
