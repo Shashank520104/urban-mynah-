@@ -24,7 +24,7 @@ export const FooterView: React.FC = () => {
   };
 
   return (
-    <footer className="w-full bg-[#D8D8D8] text-[#1C1C1A] py-12 sm:py-16 px-4 sm:px-8 border-t border-[#C7C7C7]">
+    <footer className="w-full bg-[#F3F2EF] text-[#1C1C1A] py-12 sm:py-16 px-4 sm:px-8 border-t border-[#E0DFDC]">
       <div className="max-w-7xl mx-auto">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 sm:gap-12 items-start">
 
@@ -93,6 +93,12 @@ export const FooterView: React.FC = () => {
             <p className="text-xs text-[#333333] leading-relaxed max-w-md">
               Get updates about new products, launches, and special offers by email.
             </p>
+
+            <div className="flex flex-wrap gap-3 text-[10px] font-bold uppercase tracking-wider text-[#555555]">
+              <span>• Ships in 5–7 Business Days</span>
+              <span>• Video Preview Before Dispatch</span>
+              <span>• Made to Order</span>
+            </div>
 
             <form onSubmit={handleSubscribe} className="space-y-3 max-w-md pt-2">
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">

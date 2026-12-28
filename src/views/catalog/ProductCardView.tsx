@@ -1,5 +1,5 @@
 import React from 'react';
-import { Heart } from 'lucide-react';
+import { Heart, ShoppingBag } from 'lucide-react';
 import { Product } from '../../models/productModel';
 import { useShopController } from '../../controllers/useShopController';
 
@@ -8,23 +8,32 @@ interface ProductCardProps {
 }
 
 export const ProductCardView: React.FC<ProductCardProps> = ({ product }) => {
-  const { openProductDetail, toggleWishlist, isWishlisted } = useShopController();
+  const { openProductDetail, toggleWishlist, isWishlisted, addToCart } =
+    useShopController();
   const wishlisted = isWishlisted(product.id);
 
   return (
     <div
       onClick={() => openProductDetail(product)}
-      className="group flex flex-col bg-white border border-[#E0E0E0] rounded-xs overflow-hidden cursor-pointer shadow-xs hover:shadow-md transition-all duration-300"
+      className={`group flex flex-col bg-white border border-[#EAEAEA] rounded-xs overflow-hidden cursor-pointer shadow-xs hover:shadow-md transition-all duration-300 ${
+        !product.inStock ? 'opacity-80' : ''
+      }`}
     >
-
       <div className="relative w-full aspect-[4/3] bg-[#F9F9F9] overflow-hidden flex items-center justify-center">
-
-        {product.tag && (
+        {!product.inStock ? (
           <div className="absolute top-2.5 left-2.5 z-10">
-            <span className="font-handwriting text-sm font-bold text-[#E69500] bg-white/95 backdrop-blur-xs px-3 py-0.5 rounded-full shadow-xs tracking-wide">
-              {product.tag}
+            <span className="bg-[#1C1C1A] text-white text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-xs">
+              Sold Out
             </span>
           </div>
+        ) : (
+          product.tag && (
+            <div className="absolute top-2.5 left-2.5 z-10">
+              <span className="bg-white/95 backdrop-blur-xs text-[#1C1C1A] text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-xs shadow-xs border border-[#EAEAEA]">
+                {product.tag}
+              </span>
+            </div>
+          )
         )}
 
         <button
@@ -32,6 +41,7 @@ export const ProductCardView: React.FC<ProductCardProps> = ({ product }) => {
             e.stopPropagation();
             toggleWishlist(product.id);
           }}
+          aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
           className="absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full bg-white/90 hover:bg-white flex items-center justify-center transition-all hover:scale-110 shadow-xs"
           title={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
         >
@@ -51,28 +61,41 @@ export const ProductCardView: React.FC<ProductCardProps> = ({ product }) => {
         />
       </div>
 
-      <div className="p-4 bg-[#D9D9D9] flex flex-col justify-between flex-1 border-t border-[#CECECE]">
+      <div className="p-4 bg-[#FAF9F7] flex flex-col justify-between flex-1 border-t border-[#EAEAEA] space-y-3">
+        <div>
+          <div className="flex items-start justify-between gap-2 mb-1.5">
+            <div>
+              <h3 className="text-xs sm:text-sm font-bold tracking-widest text-[#111111] uppercase leading-snug">
+                {product.name}
+              </h3>
+              <div className="flex items-center gap-1 text-[11px] text-[#555555] font-semibold mt-0.5">
+                <span>★</span>
+                <span>{product.rating}</span>
+              </div>
+            </div>
 
-        <div className="flex items-start justify-between gap-2 mb-2">
-          <div>
-            <h3 className="text-xs sm:text-sm font-bold tracking-widest text-[#111111] uppercase leading-snug">
-              {product.name}
-            </h3>
-            <div className="flex items-center gap-1 text-[11px] text-[#333333] font-semibold mt-0.5">
-              <span>★</span>
-              <span>{product.rating}</span>
+            <div className="text-sm sm:text-base font-bold text-[#111111] whitespace-nowrap">
+              ₹ {product.price}
             </div>
           </div>
 
-          <div className="text-sm sm:text-base font-bold text-[#111111] whitespace-nowrap">
-            ₹ {product.price}
-          </div>
+          <p className="text-[11px] sm:text-xs text-[#555555] leading-relaxed line-clamp-2">
+            {product.description}
+          </p>
         </div>
 
-        <p className="text-[11px] sm:text-xs text-[#444444] leading-relaxed line-clamp-2">
-          {product.description}
-        </p>
-
+        <button
+          type="button"
+          disabled={!product.inStock}
+          onClick={(e) => {
+            e.stopPropagation();
+            addToCart(product, 1);
+          }}
+          className="w-full py-2 px-3 bg-white hover:bg-[#FDE7B8] border border-[#DCDCDC] hover:border-black text-[#1C1C1A] text-[10px] font-bold uppercase tracking-widest rounded-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <ShoppingBag className="w-3.5 h-3.5" />
+          <span>{product.inStock ? 'Add to Bag' : 'Out of Stock'}</span>
+        </button>
       </div>
     </div>
   );

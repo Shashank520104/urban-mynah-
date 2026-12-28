@@ -37,7 +37,10 @@ export const ProductDetailModalView: React.FC = () => {
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
       <div
-        className="relative w-full max-w-5xl bg-white shadow-2xl rounded-xs overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200"
+        role="dialog"
+        aria-modal="true"
+        aria-label={selectedProduct.name}
+        className="relative w-full max-w-5xl bg-white shadow-2xl rounded-xs overflow-hidden my-auto animate-in fade-in duration-150"
         onClick={(e) => e.stopPropagation()}
       >
 
@@ -158,9 +161,10 @@ export const ProductDetailModalView: React.FC = () => {
 
                     {showReviewsDropdown && (
                       <div className="absolute left-0 top-full mt-2 w-72 bg-white border border-[#E0E0E0] shadow-xl rounded-xs p-3 z-30 text-xs space-y-2">
-                        <div className="font-bold border-b pb-1 text-gray-800">Customer Feedback</div>
-                        <p className="text-gray-600 italic">"The craftsmanship is exceptional! The detailing looks so authentic and the packaging was lovely." — Ananya R.</p>
-                        <p className="text-gray-600 italic">"Received in perfect condition. Truly looks like a collector piece on my wall." — Rohan M.</p>
+                        <div className="font-bold border-b pb-1 text-gray-800">Craft &amp; Dispatch Details</div>
+                        <p className="text-gray-600">• Handcrafted to order in 5–7 business days.</p>
+                        <p className="text-gray-600">• Video preview shared on WhatsApp before dispatch.</p>
+                        <p className="text-gray-600">• Insured Pan-India studio packaging.</p>
                       </div>
                     )}
                   </div>

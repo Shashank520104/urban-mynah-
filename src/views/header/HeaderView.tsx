@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Search, ShoppingCart, User } from 'lucide-react';
 import { useShopController } from '../../controllers/useShopController';
 import { useAuthController } from '../../controllers/useAuthController';
@@ -12,6 +12,14 @@ export const HeaderView: React.FC = () => {
     cartItemCount
   } = useShopController();
   const { user } = useAuthController();
+  const [badgePop, setBadgePop] = useState(false);
+
+  useEffect(() => {
+    if (cartItemCount === 0) return;
+    setBadgePop(true);
+    const t = setTimeout(() => setBadgePop(false), 220);
+    return () => clearTimeout(t);
+  }, [cartItemCount]);
 
   return (
     <div className="w-full bg-[#E5E5E5] text-[#1C1C1A] text-xs font-medium py-3 px-4 sm:px-8 border-b border-[#D4D4D4]">
@@ -43,7 +51,11 @@ export const HeaderView: React.FC = () => {
             <ShoppingCart className="w-3.5 h-3.5 text-[#333333] group-hover:scale-110 transition-transform" />
             <span className="hidden sm:inline">CART</span>
             {cartItemCount > 0 && (
-              <span className="bg-[#1C1C1A] text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">
+              <span
+                className={`bg-[#1C1C1A] text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold transition-transform duration-200 ${
+                  badgePop ? 'scale-125' : 'scale-100'
+                }`}
+              >
                 {cartItemCount}
               </span>
             )}

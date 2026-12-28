@@ -39,7 +39,7 @@ export const BrandNavView: React.FC = () => {
 
         <nav
           aria-label="Product Categories"
-          className="w-full flex items-center justify-start sm:justify-center gap-2 sm:gap-6 overflow-x-auto no-scrollbar py-2 text-xs font-semibold tracking-widest uppercase"
+          className="w-full flex flex-wrap items-center justify-center gap-2 sm:gap-5 py-2 text-xs font-semibold tracking-widest uppercase"
         >
           {CATEGORIES.map((cat) => {
             const isActive = activeCategory === cat;

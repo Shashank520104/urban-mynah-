@@ -28,6 +28,8 @@ export const CartDrawerView: React.FC = () => {
     isCartOpen,
     setIsCartOpen,
     cart,
+    allProducts,
+    addToCart,
     removeFromCart,
     updateQuantity,
     cartTotal,
@@ -469,17 +471,56 @@ export const CartDrawerView: React.FC = () => {
               </div>
             </form>
           ) : cart.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-center py-16 text-gray-400 space-y-3">
-              <ShoppingBag className="w-12 h-12 text-gray-300 stroke-1" />
-              <p className="text-xs uppercase tracking-widest font-bold text-gray-600">
-                Your cart is currently empty
-              </p>
-              <button
-                onClick={handleCloseDrawer}
-                className="px-5 py-2 rounded-xs bg-[#FDE7B8] text-black text-xs font-bold tracking-widest uppercase hover:bg-[#FCD79B]"
-              >
-                Continue Browsing
-              </button>
+            <div className="h-full flex flex-col items-center justify-center text-center py-8 text-gray-400 space-y-5">
+              <div className="space-y-2">
+                <ShoppingBag className="w-12 h-12 text-gray-300 stroke-1 mx-auto" />
+                <p className="text-xs uppercase tracking-widest font-bold text-gray-600">
+                  Your cart is currently empty
+                </p>
+                <button
+                  onClick={handleCloseDrawer}
+                  className="px-5 py-2 rounded-xs bg-[#FDE7B8] text-black text-xs font-bold tracking-widest uppercase hover:bg-[#FCD79B]"
+                >
+                  Continue Browsing
+                </button>
+              </div>
+
+              {allProducts.length > 0 && (
+                <div className="w-full pt-4 border-t border-[#EAEAEA] text-left space-y-2">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500">
+                    Popular Studio Pieces
+                  </p>
+                  {allProducts.slice(0, 2).map((p) => (
+                    <div
+                      key={p.id}
+                      className="p-2 bg-[#FAF9F7] border border-[#EAEAEA] rounded-xs flex items-center justify-between gap-2"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <img
+                          src={p.image}
+                          alt={p.name}
+                          className="w-10 h-10 object-cover rounded-xs shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <span className="text-[11px] font-bold text-black uppercase block truncate">
+                            {p.name}
+                          </span>
+                          <span className="text-[10px] text-gray-600">
+                            ₹ {p.price}
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => addToCart(p, 1)}
+                        className="px-2.5 py-1 bg-white hover:bg-[#FDE7B8] border border-[#DCDCDC] text-[10px] font-bold uppercase tracking-wider text-black rounded-xs shrink-0"
+                      >
+                        Add
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           ) : (
             cart
@@ -561,19 +602,24 @@ export const CartDrawerView: React.FC = () => {
                 <ArrowRight className="w-4 h-4" />
               </button>
             ) : step === 'checkout' ? (
-              <button
-                type="submit"
-                form="checkout-form"
-                disabled={isSubmitting}
-                className="w-full py-3 px-4 rounded-xs bg-[#1C1C1A] hover:bg-black text-white text-xs font-bold tracking-super uppercase transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                <span>
-                  {isSubmitting
-                    ? 'Please wait...'
-                    : `SHOW UPI QR (₹ ${cartTotal})`}
-                </span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+              <>
+                <p className="text-[10px] text-gray-500 text-center">
+                  Ships in 5–7 business days • Video preview shared on WhatsApp before dispatch
+                </p>
+                <button
+                  type="submit"
+                  form="checkout-form"
+                  disabled={isSubmitting}
+                  className="w-full py-3 px-4 rounded-xs bg-[#1C1C1A] hover:bg-black text-white text-xs font-bold tracking-super uppercase transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  <span>
+                    {isSubmitting
+                      ? 'Please wait...'
+                      : `SHOW UPI QR (₹ ${cartTotal})`}
+                  </span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </>
             ) : (
               <>
                 <p className="text-[10px] text-gray-500 text-center">

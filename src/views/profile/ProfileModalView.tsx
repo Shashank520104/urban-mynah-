@@ -524,13 +524,15 @@ export const ProfileModalView: React.FC = () => {
                     </h4>
 
                     <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={checkManagerDashboard}
-                        className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider bg-white border border-[#DCDCDC] hover:border-black rounded-xs"
-                      >
-                        Studio Reports
-                      </button>
+                      {user.role === 'MANAGER' && (
+                        <button
+                          type="button"
+                          onClick={checkManagerDashboard}
+                          className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider bg-white border border-[#DCDCDC] hover:border-black rounded-xs"
+                        >
+                          Studio Reports
+                        </button>
+                      )}
                       {user.role === 'ADMIN' && (
                         <button
                           type="button"
