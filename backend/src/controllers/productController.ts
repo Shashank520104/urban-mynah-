@@ -78,7 +78,9 @@ export function createProduct(req: Request, res: Response): void {
   }
 
   const imageUrl =
-    image && image.trim() ? image.trim() : '/assets/cat1_3.jpg';
+    image && image.trim()
+      ? image.trim()
+      : '/assets/products/house_dreamcatcher_studio.jpg';
 
   const newProduct: Product = {
     id: `prod-${Date.now()}`,

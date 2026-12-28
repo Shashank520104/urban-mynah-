@@ -147,8 +147,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (!token) return;
     setRbacStatus(null);
     try {
-      const { status, body } = await fetchUserDashboard(token);
-      setRbacStatus(`[${status}] ${body.message || 'Done'}`);
+      const { body } = await fetchUserDashboard(token);
+      setRbacStatus(body.message || 'Done');
     } catch {
       setRbacStatus('Failed to reach backend server.');
     }
@@ -158,8 +158,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (!token) return;
     setRbacStatus(null);
     try {
-      const { status, body } = await fetchManagerDashboard(token);
-      setRbacStatus(`[${status}] ${body.message || 'Done'}`);
+      const { body } = await fetchManagerDashboard(token);
+      setRbacStatus(body.message || 'Done');
     } catch {
       setRbacStatus('Failed to reach backend server.');
     }
@@ -172,10 +172,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const { status, body } = await fetchAllUsers(token);
       if (status === 200 && body.success && body.data) {
         setUsersList(body.data);
-        setRbacStatus(`[200] Loaded ${body.data.length} registered users.`);
+        setRbacStatus(`Loaded ${body.data.length} registered users.`);
       } else {
         setUsersList([]);
-        setRbacStatus(`[${status}] ${body.message || 'Access denied.'}`);
+        setRbacStatus(body.message || 'Access denied.');
       }
     } catch {
       setRbacStatus('Failed to reach backend server.');
@@ -190,9 +190,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setUsersList((prev) =>
           prev.map((u) => (u.id === userId ? body.data! : u))
         );
-        setRbacStatus(`[200] ${body.message}`);
+        setRbacStatus(body.message || 'Role updated.');
       } else {
-        setRbacStatus(`[${status}] ${body.message || 'Could not update role.'}`);
+        setRbacStatus(body.message || 'Could not update role.');
       }
     } catch {
       setRbacStatus('Failed to reach backend server.');

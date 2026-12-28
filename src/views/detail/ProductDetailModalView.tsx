@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, ChevronLeft, ChevronRight, Heart, Search, ShoppingCart, User, MessageCircle } from 'lucide-react';
 import { useShopController } from '../../controllers/useShopController';
+import { useAuthController } from '../../controllers/useAuthController';
 
 export const ProductDetailModalView: React.FC = () => {
   const {
@@ -19,6 +20,7 @@ export const ProductDetailModalView: React.FC = () => {
     cartItemCount,
     showToast
   } = useShopController();
+  const { user } = useAuthController();
 
   const [showReviewsDropdown, setShowReviewsDropdown] = useState(false);
 
@@ -69,7 +71,9 @@ export const ProductDetailModalView: React.FC = () => {
               className="flex items-center gap-1 hover:text-black"
             >
               <User className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">PROFILE</span>
+              <span className="hidden sm:inline">
+                {user ? user.name.split(' ')[0] : 'PROFILE'}
+              </span>
             </button>
 
             <button
@@ -155,7 +159,7 @@ export const ProductDetailModalView: React.FC = () => {
                     {showReviewsDropdown && (
                       <div className="absolute left-0 top-full mt-2 w-72 bg-white border border-[#E0E0E0] shadow-xl rounded-xs p-3 z-30 text-xs space-y-2">
                         <div className="font-bold border-b pb-1 text-gray-800">Customer Feedback</div>
-                        <p className="text-gray-600 italic">"The craftsmanship is exceptional! The miniature books look so authentic and the packaging was lovely." — Ananya R.</p>
+                        <p className="text-gray-600 italic">"The craftsmanship is exceptional! The detailing looks so authentic and the packaging was lovely." — Ananya R.</p>
                         <p className="text-gray-600 italic">"Received in perfect condition. Truly looks like a collector piece on my wall." — Rohan M.</p>
                       </div>
                     )}
@@ -165,7 +169,8 @@ export const ProductDetailModalView: React.FC = () => {
                 <button
                   onClick={() => toggleWishlist(selectedProduct.id)}
                   className="p-1.5 rounded-full hover:bg-gray-200 text-black transition-colors"
-                  title="Save to wishlist"
+                  aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+                  title={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
                 >
                   <Heart className={`w-5 h-5 ${wishlisted ? 'fill-red-500 text-red-500' : 'text-black'}`} />
                 </button>

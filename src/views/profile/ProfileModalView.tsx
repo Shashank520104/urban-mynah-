@@ -19,7 +19,12 @@ import {
 import { useShopController } from '../../controllers/useShopController';
 import { useAuthController } from '../../controllers/useAuthController';
 import { Role } from '../../models/authModel';
-import { BadgeType, CATEGORIES, CategoryType } from '../../models/productModel';
+import {
+  BadgeType,
+  CATEGORIES,
+  CategoryType,
+  formatCategoryLabel,
+} from '../../models/productModel';
 import {
   OrderRecord,
   OrderStatus,
@@ -616,7 +621,7 @@ export const ProfileModalView: React.FC = () => {
                               >
                                 {CATEGORIES.map((cat) => (
                                   <option key={cat} value={cat}>
-                                    {cat}
+                                    {formatCategoryLabel(cat)}
                                   </option>
                                 ))}
                               </select>
@@ -676,7 +681,7 @@ export const ProfileModalView: React.FC = () => {
                                       {p.name}
                                     </span>
                                     <span className="text-[10px] text-gray-500 block truncate">
-                                      ₹ {p.price} · {p.category}
+                                      ₹ {p.price} · {formatCategoryLabel(p.category)}
                                     </span>
                                   </div>
                                 </div>
