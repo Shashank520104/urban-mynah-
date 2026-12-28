@@ -7,10 +7,21 @@ export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'SHIPPED' | 'DELIVERED';
 
 export interface CustomerOrderDetails {
   name: string;
+  email?: string;
   phone: string;
   address: string;
   city: string;
   pincode: string;
+}
+
+export interface PaymentOrderResult {
+  success: boolean;
+  mode?: 'live' | 'dev';
+  keyId?: string;
+  orderId?: string;
+  amount?: number;
+  currency?: string;
+  message?: string;
 }
 
 export interface OrderRecord {
@@ -39,7 +50,8 @@ export async function fetchProductsFromApi(): Promise<Product[] | null> {
 export async function createOrderApi(
   items: { productId: string; name: string; price: number; quantity: number }[],
   paymentMethod = 'UPI',
-  customerDetails?: CustomerOrderDetails
+  customerDetails?: CustomerOrderDetails,
+  paymentId?: string
 ): Promise<{ ok: boolean; orderId?: string }> {
   try {
     const token = localStorage.getItem('urban_mynah_token');
@@ -53,7 +65,7 @@ export async function createOrderApi(
     const response = await fetch(`${API_BASE}/orders`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ items, paymentMethod, customerDetails }),
+      body: JSON.stringify({ items, paymentMethod, paymentId, customerDetails }),
     });
     if (!response.ok) return { ok: false };
     const data = await response.json().catch(() => ({}));
@@ -62,6 +74,38 @@ export async function createOrderApi(
     return { ok: true, orderId };
   } catch {
     return { ok: false };
+  }
+}
+
+export async function createPaymentOrderApi(
+  amount: number
+): Promise<PaymentOrderResult> {
+  try {
+    const response = await fetch(`${API_BASE}/payments/create-order`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount }),
+    });
+    return response.json();
+  } catch {
+    return { success: false, message: 'Payment service unavailable.' };
+  }
+}
+
+export async function verifyPaymentApi(payload: {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature?: string;
+}): Promise<{ success: boolean; verified?: boolean; paymentId?: string; message?: string }> {
+  try {
+    const response = await fetch(`${API_BASE}/payments/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    return response.json();
+  } catch {
+    return { success: false, message: 'Payment verification failed.' };
   }
 }
 

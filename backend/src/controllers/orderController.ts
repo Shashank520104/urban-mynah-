@@ -7,6 +7,10 @@ import {
   OrderItem,
   OrderStatus,
 } from '../models/orderModel.js';
+import {
+  sendOrderConfirmationEmail,
+  sendOrderStatusEmail,
+} from '../services/emailService.js';
 
 const VALID_STATUSES: OrderStatus[] = [
   'PENDING',
@@ -36,9 +40,10 @@ export function getMyOrders(req: AuthRequest, res: Response): void {
 }
 
 export function createOrder(req: AuthRequest, res: Response): void {
-  const { items, paymentMethod, customerDetails } = req.body as {
+  const { items, paymentMethod, paymentId, customerDetails } = req.body as {
     items?: OrderItem[];
     paymentMethod?: string;
+    paymentId?: string;
     customerDetails?: CustomerDetails;
   };
 
@@ -60,6 +65,7 @@ export function createOrder(req: AuthRequest, res: Response): void {
     items,
     totalAmount,
     paymentMethod: method,
+    paymentId,
     paymentStatus: method === 'COD' ? 'PENDING' : 'PAID',
     orderStatus: 'PENDING',
     createdAt: new Date().toISOString(),
@@ -68,6 +74,9 @@ export function createOrder(req: AuthRequest, res: Response): void {
   const store = readStore();
   store.orders.push(newOrder);
   writeStore(store);
+
+  const recipientEmail = customerDetails?.email || req.user?.email;
+  void sendOrderConfirmationEmail(recipientEmail, newOrder);
 
   res.status(201).json({ success: true, order: newOrder });
 }
@@ -96,6 +105,12 @@ export function updateOrderStatus(req: AuthRequest, res: Response): void {
     order.paymentStatus = 'PAID';
   }
   writeStore(store);
+
+  const orderUser = order.userId
+    ? store.users.find((u) => u.id === order.userId)
+    : undefined;
+  const recipientEmail = order.customerDetails?.email || orderUser?.email;
+  void sendOrderStatusEmail(recipientEmail, order);
 
   res.status(200).json({
     success: true,

@@ -58,6 +58,23 @@ export async function updateProductApi(
   return res.json();
 }
 
+export async function uploadProductImageApi(
+  token: string,
+  file: File
+): Promise<{ success: boolean; url?: string; message?: string }> {
+  const formData = new FormData();
+  formData.append('image', file);
+
+  const res = await fetch(`${API_BASE_URL}/uploads/product-image`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  });
+  return res.json();
+}
+
 export async function deleteProductApi(
   token: string,
   id: string

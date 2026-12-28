@@ -12,6 +12,7 @@ dist.zip
 .env
 backend/.env
 backend/data/
+backend/uploads/
 
 # Local scratch & helper scripts
 scratch_test.html

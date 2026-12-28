@@ -9,6 +9,7 @@ export interface OrderItem {
 
 export interface CustomerDetails {
   name: string;
+  email?: string;
   phone: string;
   address: string;
   city: string;
@@ -22,6 +23,7 @@ export interface Order {
   items: OrderItem[];
   totalAmount: number;
   paymentMethod: string;
+  paymentId?: string;
   paymentStatus: 'PENDING' | 'PAID';
   orderStatus: OrderStatus;
   createdAt: string;

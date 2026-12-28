@@ -13,7 +13,19 @@ import {
 } from 'lucide-react';
 import { useShopController } from '../../controllers/useShopController';
 import { useAuthController } from '../../controllers/useAuthController';
-import { createOrderApi } from '../../services/api';
+import {
+  createOrderApi,
+  createPaymentOrderApi,
+  verifyPaymentApi,
+} from '../../services/api';
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => {
+      open: () => void;
+    };
+  }
+}
 
 type DrawerStep = 'cart' | 'checkout' | 'confirmed';
 
@@ -35,6 +47,7 @@ export const CartDrawerView: React.FC = () => {
   const [step, setStep] = useState<DrawerStep>('cart');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [customerName, setCustomerName] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('');
@@ -51,8 +64,9 @@ export const CartDrawerView: React.FC = () => {
   if (!isCartOpen) return null;
 
   const openCheckoutForm = () => {
-    if (user && !customerName) {
-      setCustomerName(user.name);
+    if (user) {
+      if (!customerName) setCustomerName(user.name);
+      if (!customerEmail) setCustomerEmail(user.email);
     }
     setStep('checkout');
   };
@@ -65,26 +79,28 @@ export const CartDrawerView: React.FC = () => {
     setIsCartOpen(false);
   };
 
-  const handlePlaceOrder = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-
-    const orderItems = cart
-      .filter((item) => item && item.product)
-      .map((item) => ({
-        productId: item.product.id,
-        name: item.product.name,
-        price: item.product.price,
-        quantity: item.quantity,
-      }));
-
-    const result = await createOrderApi(orderItems, paymentMethod, {
-      name: customerName.trim(),
-      phone: phone.trim(),
-      address: address.trim(),
-      city: city.trim(),
-      pincode: pincode.trim(),
-    });
+  const finalizeOrder = async (
+    orderItems: {
+      productId: string;
+      name: string;
+      price: number;
+      quantity: number;
+    }[],
+    verifiedPaymentId?: string
+  ) => {
+    const result = await createOrderApi(
+      orderItems,
+      paymentMethod,
+      {
+        name: customerName.trim(),
+        email: customerEmail.trim() || undefined,
+        phone: phone.trim(),
+        address: address.trim(),
+        city: city.trim(),
+        pincode: pincode.trim(),
+      },
+      verifiedPaymentId
+    );
 
     setIsSubmitting(false);
 
@@ -107,6 +123,82 @@ export const CartDrawerView: React.FC = () => {
     clearCart();
     setStep('confirmed');
     showToast(`Order ${orderId} confirmed!`);
+  };
+
+  const handlePlaceOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+
+    const orderItems = cart
+      .filter((item) => item && item.product)
+      .map((item) => ({
+        productId: item.product.id,
+        name: item.product.name,
+        price: item.product.price,
+        quantity: item.quantity,
+      }));
+
+    if (paymentMethod === 'COD') {
+      await finalizeOrder(orderItems);
+      return;
+    }
+
+    const paymentOrder = await createPaymentOrderApi(cartTotal);
+    if (!paymentOrder.success || !paymentOrder.orderId) {
+      setIsSubmitting(false);
+      showToast(paymentOrder.message || 'Could not initiate payment.');
+      return;
+    }
+
+    if (paymentOrder.mode === 'live' && window.Razorpay) {
+      const rzp = new window.Razorpay({
+        key: paymentOrder.keyId,
+        amount: paymentOrder.amount,
+        currency: paymentOrder.currency || 'INR',
+        name: 'Urban Mynah Studio',
+        description: 'Handcrafted Decor Order',
+        order_id: paymentOrder.orderId,
+        prefill: {
+          name: customerName.trim(),
+          email: customerEmail.trim(),
+          contact: phone.trim(),
+        },
+        handler: async (response: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          const check = await verifyPaymentApi(response);
+          if (!check.verified) {
+            setIsSubmitting(false);
+            showToast('Payment signature verification failed.');
+            return;
+          }
+          await finalizeOrder(orderItems, response.razorpay_payment_id);
+        },
+        modal: {
+          ondismiss: () => {
+            setIsSubmitting(false);
+            showToast('Payment cancelled.');
+          },
+        },
+      });
+      rzp.open();
+      return;
+    }
+
+    const devVerify = await verifyPaymentApi({
+      razorpay_order_id: paymentOrder.orderId,
+      razorpay_payment_id: `pay_dev_${Date.now()}`,
+    });
+
+    if (!devVerify.verified) {
+      setIsSubmitting(false);
+      showToast('Payment verification failed.');
+      return;
+    }
+
+    await finalizeOrder(orderItems, devVerify.paymentId);
   };
 
   const whatsappMessage = encodeURIComponent(
@@ -240,6 +332,19 @@ export const CartDrawerView: React.FC = () => {
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="Rohan Sharma"
+                  className="w-full px-3 py-2 text-xs bg-[#F9F9F9] border border-[#DCDCDC] rounded-xs focus:outline-none focus:border-black"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-600 mb-1">
+                  Email (For Order Updates)
+                </label>
+                <input
+                  type="email"
+                  value={customerEmail}
+                  onChange={(e) => setCustomerEmail(e.target.value)}
+                  placeholder="you@example.com"
                   className="w-full px-3 py-2 text-xs bg-[#F9F9F9] border border-[#DCDCDC] rounded-xs focus:outline-none focus:border-black"
                 />
               </div>

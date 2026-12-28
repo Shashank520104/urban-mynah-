@@ -15,6 +15,7 @@ import {
   Package,
   Pencil,
   ClipboardList,
+  Upload,
 } from 'lucide-react';
 import { useShopController } from '../../controllers/useShopController';
 import { useAuthController } from '../../controllers/useAuthController';
@@ -25,6 +26,7 @@ import {
   CategoryType,
   formatCategoryLabel,
 } from '../../models/productModel';
+import { uploadProductImageApi } from '../../models/productApiModel';
 import {
   OrderRecord,
   OrderStatus,
@@ -81,6 +83,7 @@ export const ProfileModalView: React.FC = () => {
   const [prodTag, setProdTag] = useState<string>('Latest release');
   const [prodMsg, setProdMsg] = useState<string | null>(null);
   const [editingProdId, setEditingProdId] = useState<string | null>(null);
+  const [isUploadingImg, setIsUploadingImg] = useState(false);
 
   useEffect(() => {
     if (!isProfileOpen || !user || !token) return;
@@ -174,6 +177,28 @@ export const ProfileModalView: React.FC = () => {
     setProdDesc('');
     setProdImage('');
     setProdTag('Latest release');
+  };
+
+  const handleImageFileChange = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file || !token) return;
+    setIsUploadingImg(true);
+    setProdMsg(null);
+    try {
+      const res = await uploadProductImageApi(token, file);
+      if (res.success && res.url) {
+        setProdImage(res.url);
+        setProdMsg('Photo uploaded! Ready to publish.');
+      } else {
+        setProdMsg(res.message || 'Image upload failed.');
+      }
+    } catch {
+      setProdMsg('Could not upload image.');
+    } finally {
+      setIsUploadingImg(false);
+    }
   };
 
   const handleDeleteProduct = async (productId: string) => {
@@ -637,13 +662,27 @@ export const ProfileModalView: React.FC = () => {
                               </select>
                             </div>
 
-                            <input
-                              type="text"
-                              value={prodImage}
-                              onChange={(e) => setProdImage(e.target.value)}
-                              placeholder="Image URL (optional, defaults to studio photo)"
-                              className="w-full px-2.5 py-1.5 text-xs bg-[#FAF9F7] border border-[#DCDCDC] rounded-xs focus:outline-none focus:border-black"
-                            />
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="text"
+                                value={prodImage}
+                                onChange={(e) => setProdImage(e.target.value)}
+                                placeholder="Image URL or upload photo ->"
+                                className="flex-1 px-2.5 py-1.5 text-xs bg-[#FAF9F7] border border-[#DCDCDC] rounded-xs focus:outline-none focus:border-black"
+                              />
+                              <label className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider bg-[#FDE7B8] hover:bg-[#FCD79B] text-[#1C1C1A] rounded-xs cursor-pointer flex items-center gap-1 shrink-0">
+                                <Upload className="w-3 h-3" />
+                                <span>
+                                  {isUploadingImg ? 'Uploading...' : 'Upload'}
+                                </span>
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  onChange={handleImageFileChange}
+                                  className="hidden"
+                                />
+                              </label>
+                            </div>
 
                             <textarea
                               required
