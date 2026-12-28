@@ -40,15 +40,28 @@ export function getMyOrders(req: AuthRequest, res: Response): void {
 }
 
 export function createOrder(req: AuthRequest, res: Response): void {
-  const { items, paymentMethod, paymentId, customerDetails } = req.body as {
-    items?: OrderItem[];
-    paymentMethod?: string;
-    paymentId?: string;
-    customerDetails?: CustomerDetails;
-  };
+  const { items, paymentMethod, paymentId, utrNumber, customerDetails } =
+    req.body as {
+      items?: OrderItem[];
+      paymentMethod?: string;
+      paymentId?: string;
+      utrNumber?: string;
+      customerDetails?: CustomerDetails;
+    };
 
   if (!items || !Array.isArray(items) || items.length === 0) {
     res.status(400).json({ success: false, message: 'Cart items are required' });
+    return;
+  }
+
+  const method = paymentMethod || 'UPI';
+  const cleanUtr = utrNumber?.trim();
+
+  if (method === 'UPI' && !paymentId && (!cleanUtr || cleanUtr.length < 8)) {
+    res.status(400).json({
+      success: false,
+      message: 'Valid UPI UTR / Transaction ID (min 8 characters) is required.',
+    });
     return;
   }
 
@@ -56,7 +69,6 @@ export function createOrder(req: AuthRequest, res: Response): void {
     (sum, item) => sum + item.price * item.quantity,
     0
   );
-  const method = paymentMethod || 'UPI';
 
   const newOrder: Order = {
     id: `ORD-${Date.now()}`,
@@ -66,7 +78,13 @@ export function createOrder(req: AuthRequest, res: Response): void {
     totalAmount,
     paymentMethod: method,
     paymentId,
-    paymentStatus: method === 'COD' ? 'PENDING' : 'PAID',
+    utrNumber: cleanUtr,
+    paymentStatus:
+      method === 'COD'
+        ? 'PENDING'
+        : paymentId
+        ? 'PAID'
+        : 'PENDING_VERIFICATION',
     orderStatus: 'PENDING',
     createdAt: new Date().toISOString(),
   };
@@ -79,6 +97,35 @@ export function createOrder(req: AuthRequest, res: Response): void {
   void sendOrderConfirmationEmail(recipientEmail, newOrder);
 
   res.status(201).json({ success: true, order: newOrder });
+}
+
+export function verifyOrderPayment(req: AuthRequest, res: Response): void {
+  const id = String(req.params.id);
+  const store = readStore();
+  const order = store.orders.find((o) => o.id === id);
+
+  if (!order) {
+    res.status(404).json({ success: false, message: 'Order not found.' });
+    return;
+  }
+
+  order.paymentStatus = 'PAID';
+  if (order.orderStatus === 'PENDING') {
+    order.orderStatus = 'CONFIRMED';
+  }
+  writeStore(store);
+
+  const orderUser = order.userId
+    ? store.users.find((u) => u.id === order.userId)
+    : undefined;
+  const recipientEmail = order.customerDetails?.email || orderUser?.email;
+  void sendOrderStatusEmail(recipientEmail, order);
+
+  res.status(200).json({
+    success: true,
+    message: `Payment verified for ${id}.`,
+    order,
+  });
 }
 
 export function updateOrderStatus(req: AuthRequest, res: Response): void {

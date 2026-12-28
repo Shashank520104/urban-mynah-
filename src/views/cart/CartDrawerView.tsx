@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import QRCode from 'qrcode';
 import {
   X,
   Plus,
@@ -10,24 +11,17 @@ import {
   ArrowLeft,
   ShieldCheck,
   CheckCircle2,
+  Copy,
+  QrCode,
 } from 'lucide-react';
 import { useShopController } from '../../controllers/useShopController';
 import { useAuthController } from '../../controllers/useAuthController';
 import {
   createOrderApi,
-  createPaymentOrderApi,
-  verifyPaymentApi,
+  fetchUpiConfigApi,
 } from '../../services/api';
 
-declare global {
-  interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => {
-      open: () => void;
-    };
-  }
-}
-
-type DrawerStep = 'cart' | 'checkout' | 'confirmed';
+type DrawerStep = 'cart' | 'checkout' | 'upi_qr' | 'confirmed';
 
 export const CartDrawerView: React.FC = () => {
   const {
@@ -53,10 +47,18 @@ export const CartDrawerView: React.FC = () => {
   const [city, setCity] = useState('');
   const [pincode, setPincode] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'COD'>('UPI');
+  const [upiInfo, setUpiInfo] = useState<{
+    upiId: string;
+    payeeName: string;
+    qrDataUrl: string;
+    upiLink: string;
+  } | null>(null);
+  const [utrNumber, setUtrNumber] = useState('');
   const [confirmedOrder, setConfirmedOrder] = useState<{
     orderId: string;
     total: number;
     paymentMethod: string;
+    utrNumber?: string;
     name: string;
     address: string;
   } | null>(null);
@@ -75,58 +77,12 @@ export const CartDrawerView: React.FC = () => {
     if (step === 'confirmed') {
       setStep('cart');
       setConfirmedOrder(null);
+      setUtrNumber('');
     }
     setIsCartOpen(false);
   };
 
-  const finalizeOrder = async (
-    orderItems: {
-      productId: string;
-      name: string;
-      price: number;
-      quantity: number;
-    }[],
-    verifiedPaymentId?: string
-  ) => {
-    const result = await createOrderApi(
-      orderItems,
-      paymentMethod,
-      {
-        name: customerName.trim(),
-        email: customerEmail.trim() || undefined,
-        phone: phone.trim(),
-        address: address.trim(),
-        city: city.trim(),
-        pincode: pincode.trim(),
-      },
-      verifiedPaymentId
-    );
-
-    setIsSubmitting(false);
-
-    if (!result.ok) {
-      showToast('Could not place order. Please try again.');
-      return;
-    }
-
-    const orderId =
-      result.orderId || `UM-${Date.now().toString().slice(-6)}`;
-
-    setConfirmedOrder({
-      orderId,
-      total: cartTotal,
-      paymentMethod,
-      name: customerName.trim(),
-      address: `${address.trim()}, ${city.trim()} - ${pincode.trim()}`,
-    });
-
-    clearCart();
-    setStep('confirmed');
-    showToast(`Order ${orderId} confirmed!`);
-  };
-
-  const handlePlaceOrder = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const finalizeOrder = async (submittedUtr?: string) => {
     setIsSubmitting(true);
 
     const orderItems = cart
@@ -138,67 +94,84 @@ export const CartDrawerView: React.FC = () => {
         quantity: item.quantity,
       }));
 
-    if (paymentMethod === 'COD') {
-      await finalizeOrder(orderItems);
+    const result = await createOrderApi(
+      orderItems,
+      paymentMethod,
+      {
+        name: customerName.trim(),
+        email: customerEmail.trim() || undefined,
+        phone: phone.trim(),
+        address: address.trim(),
+        city: city.trim(),
+        pincode: pincode.trim(),
+      },
+      undefined,
+      submittedUtr
+    );
+
+    setIsSubmitting(false);
+
+    if (!result.ok) {
+      showToast(result.message || 'Could not place order. Please try again.');
       return;
     }
 
-    const paymentOrder = await createPaymentOrderApi(cartTotal);
-    if (!paymentOrder.success || !paymentOrder.orderId) {
-      setIsSubmitting(false);
-      showToast(paymentOrder.message || 'Could not initiate payment.');
-      return;
-    }
+    const orderId =
+      result.orderId || `UM-${Date.now().toString().slice(-6)}`;
 
-    if (paymentOrder.mode === 'live' && window.Razorpay) {
-      const rzp = new window.Razorpay({
-        key: paymentOrder.keyId,
-        amount: paymentOrder.amount,
-        currency: paymentOrder.currency || 'INR',
-        name: 'Urban Mynah Studio',
-        description: 'Handcrafted Decor Order',
-        order_id: paymentOrder.orderId,
-        prefill: {
-          name: customerName.trim(),
-          email: customerEmail.trim(),
-          contact: phone.trim(),
-        },
-        handler: async (response: {
-          razorpay_order_id: string;
-          razorpay_payment_id: string;
-          razorpay_signature: string;
-        }) => {
-          const check = await verifyPaymentApi(response);
-          if (!check.verified) {
-            setIsSubmitting(false);
-            showToast('Payment signature verification failed.');
-            return;
-          }
-          await finalizeOrder(orderItems, response.razorpay_payment_id);
-        },
-        modal: {
-          ondismiss: () => {
-            setIsSubmitting(false);
-            showToast('Payment cancelled.');
-          },
-        },
-      });
-      rzp.open();
-      return;
-    }
-
-    const devVerify = await verifyPaymentApi({
-      razorpay_order_id: paymentOrder.orderId,
-      razorpay_payment_id: `pay_dev_${Date.now()}`,
+    setConfirmedOrder({
+      orderId,
+      total: cartTotal,
+      paymentMethod,
+      utrNumber: submittedUtr,
+      name: customerName.trim(),
+      address: `${address.trim()}, ${city.trim()} - ${pincode.trim()}`,
     });
 
-    if (!devVerify.verified) {
-      setIsSubmitting(false);
-      showToast('Payment verification failed.');
+    clearCart();
+    setStep('confirmed');
+    showToast(`Order ${orderId} confirmed!`);
+  };
+
+  const handleProceedFromShipping = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (paymentMethod === 'COD') {
+      await finalizeOrder();
       return;
     }
 
-    await finalizeOrder(orderItems, devVerify.paymentId);
+    setIsSubmitting(true);
+    const config = await fetchUpiConfigApi();
+    const upiLink = `upi://pay?pa=${encodeURIComponent(config.upiId)}&pn=${encodeURIComponent(config.payeeName)}&am=${cartTotal}&cu=INR&tn=${encodeURIComponent('Urban Mynah Order')}`;
+    const qrDataUrl = await QRCode.toDataURL(upiLink, {
+      width: 220,
+      margin: 2,
+    });
+    setUpiInfo({
+      upiId: config.upiId,
+      payeeName: config.payeeName,
+      qrDataUrl,
+      upiLink,
+    });
+    setIsSubmitting(false);
+    setStep('upi_qr');
+  };
+
+  const handleSubmitUtr = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanUtr = utrNumber.trim();
+    if (cleanUtr.length < 8) {
+      showToast('Please enter a valid 8–12 digit UPI UTR number.');
+      return;
+    }
+    await finalizeOrder(cleanUtr);
+  };
+
+  const handleCopyUpi = () => {
+    if (!upiInfo) return;
+    navigator.clipboard?.writeText(upiInfo.upiId);
+    showToast(`Copied UPI ID: ${upiInfo.upiId}`);
   };
 
   const whatsappMessage = encodeURIComponent(
@@ -223,11 +196,11 @@ export const CartDrawerView: React.FC = () => {
       >
         <div className="p-4 sm:p-5 border-b border-[#E0E0E0] bg-[#EFEFEF] flex items-center justify-between">
           <div className="flex items-center gap-2">
-            {step === 'checkout' && (
+            {(step === 'checkout' || step === 'upi_qr') && (
               <button
                 type="button"
-                onClick={() => setStep('cart')}
-                aria-label="Back to Cart"
+                onClick={() => setStep(step === 'upi_qr' ? 'checkout' : 'cart')}
+                aria-label="Go Back"
                 className="p-1 rounded-full hover:bg-gray-200 text-black transition-colors"
               >
                 <ArrowLeft className="w-4 h-4" />
@@ -237,6 +210,8 @@ export const CartDrawerView: React.FC = () => {
             <span className="text-xs font-bold tracking-super text-black uppercase">
               {step === 'checkout'
                 ? 'SHIPPING & CHECKOUT'
+                : step === 'upi_qr'
+                ? 'SCAN & PAY VIA UPI'
                 : step === 'confirmed'
                 ? 'ORDER CONFIRMED'
                 : `YOUR CART (${cartItemCount})`}
@@ -262,7 +237,9 @@ export const CartDrawerView: React.FC = () => {
                   Thank You, {confirmedOrder.name}!
                 </h3>
                 <p className="text-xs text-gray-500">
-                  Your handcrafted order has been received by Urban Mynah Studio.
+                  {confirmedOrder.paymentMethod === 'UPI'
+                    ? 'Order received! Studio team will verify your UTR and confirm shortly.'
+                    : 'Your handcrafted order has been received by Urban Mynah Studio.'}
                 </p>
               </div>
 
@@ -281,11 +258,24 @@ export const CartDrawerView: React.FC = () => {
                   </span>
                   <span className="font-bold text-black">
                     {confirmedOrder.paymentMethod}
+                    {confirmedOrder.paymentMethod === 'UPI'
+                      ? ' (Verification Pending)'
+                      : ''}
                   </span>
                 </div>
+                {confirmedOrder.utrNumber && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-500 uppercase tracking-wider text-[10px] font-bold">
+                      UTR Number
+                    </span>
+                    <span className="font-mono font-bold text-black">
+                      {confirmedOrder.utrNumber}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span className="text-gray-500 uppercase tracking-wider text-[10px] font-bold">
-                    Total Paid
+                    Total Amount
                   </span>
                   <span className="font-bold text-black">
                     ₹ {confirmedOrder.total}
@@ -309,10 +299,74 @@ export const CartDrawerView: React.FC = () => {
                 Continue Shopping
               </button>
             </div>
+          ) : step === 'upi_qr' && upiInfo ? (
+            <form
+              id="upi-verify-form"
+              onSubmit={handleSubmitUtr}
+              className="space-y-4 text-center"
+            >
+              <div className="p-4 bg-[#FAF9F7] border border-[#E5E5E5] rounded-xs space-y-3">
+                <div className="flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-widest text-black">
+                  <QrCode className="w-4 h-4" />
+                  <span>Pay ₹ {cartTotal} to {upiInfo.payeeName}</span>
+                </div>
+
+                <div className="flex justify-center">
+                  <img
+                    src={upiInfo.qrDataUrl}
+                    alt="Urban Mynah Studio UPI QR Code"
+                    className="w-48 h-48 border border-[#DCDCDC] rounded-xs bg-white p-1"
+                  />
+                </div>
+
+                <p className="text-[11px] text-gray-600">
+                  Scan with G-Pay, PhonePe, Paytm, or any UPI app
+                </p>
+
+                <div className="flex items-center justify-between gap-2 p-2 bg-white border border-[#DCDCDC] rounded-xs text-xs">
+                  <span className="font-mono font-bold text-black truncate">
+                    {upiInfo.upiId}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCopyUpi}
+                    className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider bg-[#FDE7B8] hover:bg-[#FCD79B] text-black rounded-xs flex items-center gap-1 shrink-0"
+                  >
+                    <Copy className="w-3 h-3" />
+                    <span>Copy</span>
+                  </button>
+                </div>
+
+                <a
+                  href={upiInfo.upiLink}
+                  className="inline-block text-[11px] font-bold uppercase tracking-wider text-black underline"
+                >
+                  Open in UPI App (Mobile)
+                </a>
+              </div>
+
+              <div className="text-left space-y-1.5">
+                <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-600">
+                  Enter 12-Digit UTR / UPI Transaction ID
+                </label>
+                <input
+                  type="text"
+                  required
+                  minLength={8}
+                  value={utrNumber}
+                  onChange={(e) => setUtrNumber(e.target.value)}
+                  placeholder="e.g. 412345678901"
+                  className="w-full px-3 py-2 text-xs font-mono bg-[#F9F9F9] border border-[#DCDCDC] rounded-xs focus:outline-none focus:border-black"
+                />
+                <p className="text-[10px] text-gray-500">
+                  You will find the UTR / Reference No. in your UPI app receipt after paying.
+                </p>
+              </div>
+            </form>
           ) : step === 'checkout' ? (
             <form
               id="checkout-form"
-              onSubmit={handlePlaceOrder}
+              onSubmit={handleProceedFromShipping}
               className="space-y-3"
             >
               <div className="p-3 bg-[#FAF9F7] border border-[#E5E5E5] rounded-xs flex items-center justify-between text-xs">
@@ -423,7 +477,7 @@ export const CartDrawerView: React.FC = () => {
                         : 'bg-white border-[#DCDCDC] text-gray-600'
                     }`}
                   >
-                    UPI / G-Pay
+                    UPI QR / G-Pay
                   </button>
                   <button
                     type="button"
@@ -517,7 +571,21 @@ export const CartDrawerView: React.FC = () => {
               </span>
             </div>
 
-            {step === 'checkout' ? (
+            {step === 'upi_qr' ? (
+              <button
+                type="submit"
+                form="upi-verify-form"
+                disabled={isSubmitting}
+                className="w-full py-3 px-4 rounded-xs bg-[#1C1C1A] hover:bg-black text-white text-xs font-bold tracking-super uppercase transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                <span>
+                  {isSubmitting
+                    ? 'Confirming Order...'
+                    : 'CONFIRM PAYMENT & PLACE ORDER'}
+                </span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            ) : step === 'checkout' ? (
               <button
                 type="submit"
                 form="checkout-form"
@@ -526,8 +594,10 @@ export const CartDrawerView: React.FC = () => {
               >
                 <span>
                   {isSubmitting
-                    ? 'Placing Order...'
-                    : `PLACE ORDER (₹ ${cartTotal})`}
+                    ? 'Please wait...'
+                    : paymentMethod === 'UPI'
+                    ? `SHOW UPI QR (₹ ${cartTotal})`
+                    : `PLACE COD ORDER (₹ ${cartTotal})`}
                 </span>
                 <ArrowRight className="w-4 h-4" />
               </button>

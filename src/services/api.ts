@@ -31,7 +31,8 @@ export interface OrderRecord {
   items: { productId: string; name: string; price: number; quantity: number }[];
   totalAmount: number;
   paymentMethod: string;
-  paymentStatus: 'PENDING' | 'PAID';
+  utrNumber?: string;
+  paymentStatus: 'PENDING' | 'PENDING_VERIFICATION' | 'PAID';
   orderStatus: OrderStatus;
   createdAt: string;
 }
@@ -47,12 +48,29 @@ export async function fetchProductsFromApi(): Promise<Product[] | null> {
   }
 }
 
+export async function fetchUpiConfigApi(): Promise<{
+  upiId: string;
+  payeeName: string;
+}> {
+  try {
+    const response = await fetch(`${API_BASE}/payments/upi-config`);
+    if (response.ok) {
+      const data = await response.json();
+      if (data.upiId && data.payeeName) {
+        return { upiId: data.upiId, payeeName: data.payeeName };
+      }
+    }
+  } catch {}
+  return { upiId: '7019061213@kotakbank', payeeName: 'Urban Mynah Studio' };
+}
+
 export async function createOrderApi(
   items: { productId: string; name: string; price: number; quantity: number }[],
   paymentMethod = 'UPI',
   customerDetails?: CustomerOrderDetails,
-  paymentId?: string
-): Promise<{ ok: boolean; orderId?: string }> {
+  paymentId?: string,
+  utrNumber?: string
+): Promise<{ ok: boolean; orderId?: string; message?: string }> {
   try {
     const token = localStorage.getItem('urban_mynah_token');
     const headers: Record<string, string> = {
@@ -65,10 +83,18 @@ export async function createOrderApi(
     const response = await fetch(`${API_BASE}/orders`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ items, paymentMethod, paymentId, customerDetails }),
+      body: JSON.stringify({
+        items,
+        paymentMethod,
+        paymentId,
+        utrNumber,
+        customerDetails,
+      }),
     });
-    if (!response.ok) return { ok: false };
     const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      return { ok: false, message: data?.message };
+    }
     const orderId =
       data?.order?.id || data?.order?._id || data?.data?.id || data?.id;
     return { ok: true, orderId };
@@ -149,6 +175,26 @@ export async function updateOrderStatusApi(
       },
       body: JSON.stringify({ orderStatus }),
     });
+    return response.json();
+  } catch {
+    return { success: false, message: 'Network error.' };
+  }
+}
+
+export async function verifyOrderPaymentApi(
+  token: string,
+  orderId: string
+): Promise<{ success: boolean; order?: OrderRecord; message?: string }> {
+  try {
+    const response = await fetch(
+      `${API_BASE}/orders/${orderId}/verify-payment`,
+      {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
     return response.json();
   } catch {
     return { success: false, message: 'Network error.' };

@@ -33,6 +33,7 @@ import {
   fetchAllOrdersApi,
   fetchMyOrdersApi,
   updateOrderStatusApi,
+  verifyOrderPaymentApi,
 } from '../../services/api';
 
 export const ProfileModalView: React.FC = () => {
@@ -218,6 +219,16 @@ export const ProfileModalView: React.FC = () => {
   ) => {
     if (!token) return;
     const res = await updateOrderStatusApi(token, orderId, newStatus);
+    if (res.success && res.order) {
+      setAllOrders((prev) =>
+        prev.map((o) => (o.id === orderId ? res.order! : o))
+      );
+    }
+  };
+
+  const handleVerifyOrderPayment = async (orderId: string) => {
+    if (!token) return;
+    const res = await verifyOrderPaymentApi(token, orderId);
     if (res.success && res.order) {
       setAllOrders((prev) =>
         prev.map((o) => (o.id === orderId ? res.order! : o))
@@ -800,8 +811,18 @@ export const ProfileModalView: React.FC = () => {
                                   <span>₹ {ord.totalAmount}</span>
                                   <span className="text-[10px] font-normal text-gray-500">
                                     {ord.paymentMethod} · {ord.paymentStatus}
+                                    {ord.utrNumber ? ` · UTR: ${ord.utrNumber}` : ''}
                                   </span>
                                 </div>
+                                {ord.paymentStatus !== 'PAID' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleVerifyOrderPayment(ord.id)}
+                                    className="w-full mt-1 py-1 text-[10px] font-bold uppercase tracking-wider bg-[#FDE7B8] hover:bg-[#FCD79B] text-black rounded-xs"
+                                  >
+                                    Verify Payment & Mark Paid
+                                  </button>
+                                )}
                               </div>
                             ))
                           )}

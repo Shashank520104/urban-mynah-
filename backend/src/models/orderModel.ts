@@ -24,7 +24,8 @@ export interface Order {
   totalAmount: number;
   paymentMethod: string;
   paymentId?: string;
-  paymentStatus: 'PENDING' | 'PAID';
+  utrNumber?: string;
+  paymentStatus: 'PENDING' | 'PENDING_VERIFICATION' | 'PAID';
   orderStatus: OrderStatus;
   createdAt: string;
 }

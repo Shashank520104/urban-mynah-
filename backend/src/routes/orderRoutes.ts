@@ -4,6 +4,7 @@ import {
   getMyOrders,
   getOrders,
   updateOrderStatus,
+  verifyOrderPayment,
 } from '../controllers/orderController.js';
 import {
   authorizeRoles,
@@ -16,6 +17,12 @@ const router = Router();
 router.post('/', optionalAuth, createOrder);
 router.get('/my', verifyToken, getMyOrders);
 router.get('/', verifyToken, authorizeRoles('ADMIN', 'MANAGER'), getOrders);
+router.patch(
+  '/:id/verify-payment',
+  verifyToken,
+  authorizeRoles('ADMIN', 'MANAGER'),
+  verifyOrderPayment
+);
 router.patch(
   '/:id/status',
   verifyToken,

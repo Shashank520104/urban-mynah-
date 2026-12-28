@@ -15,6 +15,14 @@ function getRazorpayClient(): { client: Razorpay; keyId: string; secret: string 
   };
 }
 
+export function getUpiConfig(_req: Request, res: Response): void {
+  res.status(200).json({
+    success: true,
+    upiId: process.env.UPI_ID || '7019061213@kotakbank',
+    payeeName: process.env.UPI_PAYEE_NAME || 'Urban Mynah Studio',
+  });
+}
+
 export async function createPaymentOrder(
   req: Request,
   res: Response
