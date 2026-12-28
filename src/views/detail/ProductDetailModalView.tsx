@@ -1,7 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, ChevronLeft, ChevronRight, Heart, Search, ShoppingCart, User, MessageCircle } from 'lucide-react';
 import { useShopController } from '../../controllers/useShopController';
 import { useAuthController } from '../../controllers/useAuthController';
+import {
+  ProductReviewRecord,
+  fetchProductReviewsApi,
+  submitProductReviewApi,
+} from '../../services/api';
 
 export const ProductDetailModalView: React.FC = () => {
   const {
@@ -18,16 +23,56 @@ export const ProductDetailModalView: React.FC = () => {
     setIsProfileOpen,
     openCustomisation,
     cartItemCount,
-    showToast
+    showToast,
+    updateProductRating,
   } = useShopController();
-  const { user } = useAuthController();
+  const { user, token } = useAuthController();
 
-  const [showReviewsDropdown, setShowReviewsDropdown] = useState(false);
+  const [showReviewsPanel, setShowReviewsPanel] = useState(false);
+  const [reviews, setReviews] = useState<ProductReviewRecord[]>([]);
+  const [reviewRating, setReviewRating] = useState<number>(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+
+  useEffect(() => {
+    if (!selectedProduct) return;
+    setShowReviewsPanel(false);
+    setReviewComment('');
+    setReviewRating(5);
+    fetchProductReviewsApi(selectedProduct.id).then(setReviews);
+  }, [selectedProduct?.id]);
 
   if (!selectedProduct) return null;
 
   const wishlisted = isWishlisted(selectedProduct.id);
   const currentImage = selectedProduct.gallery[detailImageIndex] || selectedProduct.image;
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) {
+      setIsProfileOpen(true);
+      showToast('Please sign in to submit a review.');
+      return;
+    }
+    setIsSubmittingReview(true);
+    const res = await submitProductReviewApi(
+      token,
+      selectedProduct.id,
+      reviewRating,
+      reviewComment
+    );
+    setIsSubmittingReview(false);
+    if (!res.success || !res.review) {
+      showToast(res.message || 'Could not submit review.');
+      return;
+    }
+    setReviews((prev) => [res.review!, ...prev]);
+    if (res.rating !== undefined && res.reviewsCount !== undefined) {
+      updateProductRating(selectedProduct.id, res.rating, res.reviewsCount);
+    }
+    setReviewComment('');
+    showToast('Thank you for your review!');
+  };
 
   const handleBuyNow = () => {
     addToCart(selectedProduct, 1);
@@ -151,22 +196,16 @@ export const ProductDetailModalView: React.FC = () => {
                     </p>
                   )}
 
-                  <div className="mt-3 relative">
+                  <div className="mt-3">
                     <button
-                      onClick={() => setShowReviewsDropdown(!showReviewsDropdown)}
+                      type="button"
+                      onClick={() => setShowReviewsPanel(!showReviewsPanel)}
                       className="px-4 py-1 rounded-xs bg-[#FDE7B8] hover:bg-[#FCD79B] text-[11px] font-bold tracking-wider text-black transition-colors"
                     >
-                      Reviews ★ {selectedProduct.rating} ({selectedProduct.reviewsCount})
+                      {selectedProduct.reviewsCount > 0
+                        ? `Reviews ★ ${selectedProduct.rating} (${selectedProduct.reviewsCount})`
+                        : 'Reviews (0)'}
                     </button>
-
-                    {showReviewsDropdown && (
-                      <div className="absolute left-0 top-full mt-2 w-72 bg-white border border-[#E0E0E0] shadow-xl rounded-xs p-3 z-30 text-xs space-y-2">
-                        <div className="font-bold border-b pb-1 text-gray-800">Craft &amp; Dispatch Details</div>
-                        <p className="text-gray-600">• Handcrafted to order in 5–7 business days.</p>
-                        <p className="text-gray-600">• Video preview shared on WhatsApp before dispatch.</p>
-                        <p className="text-gray-600">• Insured Pan-India studio packaging.</p>
-                      </div>
-                    )}
                   </div>
                 </div>
 
@@ -188,6 +227,89 @@ export const ProductDetailModalView: React.FC = () => {
                 <strong className="text-black uppercase tracking-wider">Materials — </strong>
                 {selectedProduct.materials}
               </div>
+
+              <div className="text-[11px] text-gray-500">
+                Ships in 5–7 business days · Video preview shared on WhatsApp before dispatch
+              </div>
+
+              {showReviewsPanel && (
+                <div className="p-3 bg-[#FAF9F7] border border-[#E5E5E5] rounded-xs space-y-3 text-xs">
+                  <div className="font-bold uppercase tracking-wider text-[11px] text-black">
+                    Customer Reviews ({reviews.length})
+                  </div>
+
+                  {reviews.length === 0 ? (
+                    <p className="text-[11px] text-gray-500">
+                      No reviews yet. Be the first to review this handcrafted piece!
+                    </p>
+                  ) : (
+                    <div className="space-y-2 max-h-32 overflow-y-auto pr-1">
+                      {reviews.map((rev) => (
+                        <div
+                          key={rev.id}
+                          className="p-2 bg-white border border-[#EAEAEA] rounded-xs space-y-0.5"
+                        >
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="font-bold text-black">{rev.userName}</span>
+                            <span className="font-bold text-amber-600">
+                              {'★'.repeat(rev.rating)}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-gray-600">{rev.comment}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {user ? (
+                    <form onSubmit={handleSubmitReview} className="space-y-2 pt-2 border-t border-[#E5E5E5]">
+                      <div className="flex items-center gap-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-gray-600 mr-1">
+                          Your Rating:
+                        </span>
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <button
+                            key={star}
+                            type="button"
+                            onClick={() => setReviewRating(star)}
+                            className={`text-sm ${
+                              star <= reviewRating ? 'text-amber-500' : 'text-gray-300'
+                            }`}
+                          >
+                            ★
+                          </button>
+                        ))}
+                      </div>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          required
+                          minLength={3}
+                          value={reviewComment}
+                          onChange={(e) => setReviewComment(e.target.value)}
+                          placeholder="Share your experience..."
+                          className="flex-1 px-2.5 py-1.5 text-xs bg-white border border-[#DCDCDC] rounded-xs focus:outline-none focus:border-black"
+                        />
+                        <button
+                          type="submit"
+                          disabled={isSubmittingReview}
+                          className="px-3 py-1.5 bg-[#1C1C1A] hover:bg-black text-white text-[10px] font-bold uppercase tracking-wider rounded-xs disabled:opacity-50"
+                        >
+                          {isSubmittingReview ? 'Saving...' : 'Post'}
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsProfileOpen(true)}
+                      className="text-[11px] font-bold uppercase tracking-wider text-black underline"
+                    >
+                      Sign in to write a review
+                    </button>
+                  )}
+                </div>
+              )}
 
               <div className="pt-2 text-2xl sm:text-3xl font-serif font-bold text-[#111111]">
                 ₹ {selectedProduct.price}

@@ -1,6 +1,8 @@
 import { Request, Response } from 'express';
 import { readStore, writeStore } from '../config/db.js';
+import { AuthRequest } from '../middlewares/authMiddleware.js';
 import { BadgeType, CategoryType, Product } from '../models/productModel.js';
+import { ProductReview } from '../models/reviewModel.js';
 
 const VALID_CATEGORIES: CategoryType[] = [
   'WALL HANGING',
@@ -10,20 +12,41 @@ const VALID_CATEGORIES: CategoryType[] = [
   'MISCELLANEOUS',
 ];
 
+function computeProductStats(productId: string, reviews: ProductReview[]) {
+  const matching = reviews.filter((r) => r.productId === productId);
+  if (matching.length === 0) {
+    return { rating: 0, reviewsCount: 0 };
+  }
+  const sum = matching.reduce((acc, r) => acc + r.rating, 0);
+  const avg = Math.round((sum / matching.length) * 10) / 10;
+  return { rating: avg, reviewsCount: matching.length };
+}
+
+function withGenuineRatings(
+  products: Product[],
+  reviews: ProductReview[]
+): Product[] {
+  return products.map((p) => {
+    const stats = computeProductStats(p.id, reviews);
+    return { ...p, rating: stats.rating, reviewsCount: stats.reviewsCount };
+  });
+}
+
 export function getAllProducts(req: Request, res: Response): void {
   const store = readStore();
   const category = req.query.category as string | undefined;
+  const enriched = withGenuineRatings(store.products, store.reviews);
 
   if (category && category !== 'ALL') {
-    const filtered = store.products.filter((item) => item.category === category);
+    const filtered = enriched.filter((item) => item.category === category);
     res.json({ success: true, count: filtered.length, products: filtered });
     return;
   }
 
   res.json({
     success: true,
-    count: store.products.length,
-    products: store.products,
+    count: enriched.length,
+    products: enriched,
   });
 }
 
@@ -36,7 +59,87 @@ export function getProductById(req: Request, res: Response): void {
     return;
   }
 
-  res.json({ success: true, product });
+  const stats = computeProductStats(product.id, store.reviews);
+  res.json({
+    success: true,
+    product: { ...product, rating: stats.rating, reviewsCount: stats.reviewsCount },
+  });
+}
+
+export function getProductReviews(req: Request, res: Response): void {
+  const productId = String(req.params.id);
+  const store = readStore();
+  const reviews = store.reviews
+    .filter((r) => r.productId === productId)
+    .reverse();
+
+  res.status(200).json({
+    success: true,
+    count: reviews.length,
+    reviews,
+  });
+}
+
+export function addProductReview(req: AuthRequest, res: Response): void {
+  if (!req.user) {
+    res.status(401).json({ success: false, message: 'Please sign in to review.' });
+    return;
+  }
+
+  const productId = String(req.params.id);
+  const { rating, comment } = req.body as { rating?: number; comment?: string };
+
+  const numericRating = Number(rating);
+  if (
+    Number.isNaN(numericRating) ||
+    numericRating < 1 ||
+    numericRating > 5
+  ) {
+    res.status(400).json({
+      success: false,
+      message: 'Rating must be between 1 and 5 stars.',
+    });
+    return;
+  }
+
+  const cleanComment = comment?.trim() || '';
+  if (cleanComment.length < 3) {
+    res.status(400).json({
+      success: false,
+      message: 'Please write a short review (at least 3 characters).',
+    });
+    return;
+  }
+
+  const store = readStore();
+  const product = store.products.find((p) => p.id === productId);
+  if (!product) {
+    res.status(404).json({ success: false, message: 'Product not found.' });
+    return;
+  }
+
+  const user = store.users.find((u) => u.id === req.user?.id);
+  const newReview: ProductReview = {
+    id: `rev-${Date.now()}`,
+    productId,
+    userId: req.user.id,
+    userName: user?.name || req.user.email.split('@')[0],
+    rating: Math.round(numericRating),
+    comment: cleanComment,
+    createdAt: new Date().toISOString(),
+  };
+
+  store.reviews.push(newReview);
+  writeStore(store);
+
+  const stats = computeProductStats(productId, store.reviews);
+  res.status(201).json({
+    success: true,
+    message: 'Review submitted!',
+    review: newReview,
+    rating: stats.rating,
+    reviewsCount: stats.reviewsCount,
+  });
 }
 
 export function createProduct(req: Request, res: Response): void {
@@ -86,8 +189,8 @@ export function createProduct(req: Request, res: Response): void {
     id: `prod-${Date.now()}`,
     name: name.trim(),
     price: numericPrice,
-    rating: 5.0,
-    reviewsCount: 1,
+    rating: 0,
+    reviewsCount: 0,
     tag: tag === undefined ? 'Latest release' : tag,
     category,
     description: description.trim(),

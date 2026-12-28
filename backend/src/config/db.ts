@@ -8,6 +8,7 @@ import { CustomisationRequest } from '../models/customisationModel.js';
 import { Subscriber } from '../models/newsletterModel.js';
 import { User } from '../models/userModel.js';
 import { UserSession } from '../models/sessionModel.js';
+import { ProductReview } from '../models/reviewModel.js';
 
 export interface StoreData {
   products: Product[];
@@ -16,6 +17,7 @@ export interface StoreData {
   subscribers: Subscriber[];
   users: User[];
   sessions: UserSession[];
+  reviews: ProductReview[];
 }
 
 const dataDir = path.resolve(process.cwd(), 'data');
@@ -52,6 +54,7 @@ function getDefaultStoreData(): StoreData {
     subscribers: [],
     users: [createDefaultAdmin()],
     sessions: [],
+    reviews: [],
   };
 }
 
@@ -68,6 +71,7 @@ function normalizeStore(parsed: Partial<StoreData>): StoreData {
         ? parsed.users
         : [createDefaultAdmin()],
     sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
+    reviews: Array.isArray(parsed.reviews) ? parsed.reviews : [],
   };
 }
 

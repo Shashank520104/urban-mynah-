@@ -69,8 +69,18 @@ export const ProductCardView: React.FC<ProductCardProps> = ({ product }) => {
                 {product.name}
               </h3>
               <div className="flex items-center gap-1 text-[11px] text-[#555555] font-semibold mt-0.5">
-                <span>★</span>
-                <span>{product.rating}</span>
+                {product.reviewsCount > 0 ? (
+                  <>
+                    <span>★</span>
+                    <span>
+                      {product.rating} ({product.reviewsCount})
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-[10px] uppercase tracking-wider text-gray-500">
+                    Handcrafted Studio Piece
+                  </span>
+                )}
               </div>
             </div>
 

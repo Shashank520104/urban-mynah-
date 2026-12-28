@@ -264,6 +264,56 @@ export async function createCustomisationApi(payload: {
   }
 }
 
+export interface ProductReviewRecord {
+  id: string;
+  productId: string;
+  userId: string;
+  userName: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
+
+export async function fetchProductReviewsApi(
+  productId: string
+): Promise<ProductReviewRecord[]> {
+  try {
+    const response = await fetch(`${API_BASE}/products/${productId}/reviews`);
+    if (!response.ok) return [];
+    const data = await response.json();
+    return Array.isArray(data.reviews) ? data.reviews : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function submitProductReviewApi(
+  token: string,
+  productId: string,
+  rating: number,
+  comment: string
+): Promise<{
+  success: boolean;
+  message?: string;
+  review?: ProductReviewRecord;
+  rating?: number;
+  reviewsCount?: number;
+}> {
+  try {
+    const response = await fetch(`${API_BASE}/products/${productId}/reviews`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ rating, comment }),
+    });
+    return response.json();
+  } catch {
+    return { success: false, message: 'Network error.' };
+  }
+}
+
 export async function subscribeNewsletterApi(email: string): Promise<boolean> {
   try {
     const response = await fetch(`${API_BASE}/newsletter`, {

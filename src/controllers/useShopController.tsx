@@ -69,6 +69,7 @@ interface ShopContextType {
   publishNewProduct: (token: string, input: NewProductInput) => Promise<{ success: boolean; message?: string }>;
   editCatalogProduct: (token: string, productId: string, updates: Partial<NewProductInput>) => Promise<{ success: boolean; message?: string }>;
   removeCatalogProduct: (token: string, productId: string) => Promise<{ success: boolean; message?: string }>;
+  updateProductRating: (productId: string, rating: number, reviewsCount: number) => void;
 
   toastMessage: string | null;
   showToast: (message: string) => void;
@@ -136,6 +137,21 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       showToast('Product removed from website.');
     }
     return { success: result.success, message: result.message };
+  };
+
+  const updateProductRating = (
+    productId: string,
+    rating: number,
+    reviewsCount: number
+  ) => {
+    setAllProducts((prev) =>
+      prev.map((p) =>
+        p.id === productId ? { ...p, rating, reviewsCount } : p
+      )
+    );
+    setSelectedProduct((prev) =>
+      prev && prev.id === productId ? { ...prev, rating, reviewsCount } : prev
+    );
   };
 
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -407,6 +423,7 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         publishNewProduct,
         editCatalogProduct,
         removeCatalogProduct,
+        updateProductRating,
         toastMessage,
         showToast
       }}
