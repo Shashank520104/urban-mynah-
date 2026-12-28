@@ -201,6 +201,31 @@ export async function verifyOrderPaymentApi(
   }
 }
 
+export interface CustomisationRecord {
+  id: string;
+  productName: string;
+  category: string;
+  details: Record<string, string>;
+  note: string;
+  status: string;
+  createdAt: string;
+}
+
+export async function fetchCustomisationsApi(
+  token: string
+): Promise<CustomisationRecord[]> {
+  try {
+    const response = await fetch(`${API_BASE}/customisations`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) return [];
+    const data = await response.json();
+    return Array.isArray(data.customisations) ? data.customisations : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function createCustomisationApi(payload: {
   productName: string;
   category: string;

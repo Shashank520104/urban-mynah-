@@ -16,6 +16,7 @@ import {
   Pencil,
   ClipboardList,
   Upload,
+  Sparkles,
 } from 'lucide-react';
 import { useShopController } from '../../controllers/useShopController';
 import { useAuthController } from '../../controllers/useAuthController';
@@ -28,9 +29,11 @@ import {
 } from '../../models/productModel';
 import { uploadProductImageApi } from '../../models/productApiModel';
 import {
+  CustomisationRecord,
   OrderRecord,
   OrderStatus,
   fetchAllOrdersApi,
+  fetchCustomisationsApi,
   fetchMyOrdersApi,
   updateOrderStatusApi,
   verifyOrderPaymentApi,
@@ -73,9 +76,10 @@ export const ProfileModalView: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const [adminTab, setAdminTab] = useState<'users' | 'products' | 'orders'>('products');
+  const [adminTab, setAdminTab] = useState<'users' | 'products' | 'orders' | 'customisations'>('products');
   const [myOrders, setMyOrders] = useState<OrderRecord[]>([]);
   const [allOrders, setAllOrders] = useState<OrderRecord[]>([]);
+  const [customisations, setCustomisations] = useState<CustomisationRecord[]>([]);
   const [prodName, setProdName] = useState('');
   const [prodPrice, setProdPrice] = useState('');
   const [prodCategory, setProdCategory] = useState<CategoryType>('WALL HANGING');
@@ -92,8 +96,10 @@ export const ProfileModalView: React.FC = () => {
     if (user.role === 'ADMIN') {
       loadAllUsers();
       fetchAllOrdersApi(token).then(setAllOrders);
+      fetchCustomisationsApi(token).then(setCustomisations);
     } else if (user.role === 'MANAGER') {
       fetchAllOrdersApi(token).then(setAllOrders);
+      fetchCustomisationsApi(token).then(setCustomisations);
     } else {
       fetchMyOrdersApi(token).then(setMyOrders);
     }
@@ -586,6 +592,18 @@ export const ProfileModalView: React.FC = () => {
                         </button>
                         <button
                           type="button"
+                          onClick={() => setAdminTab('customisations')}
+                          className={`text-[11px] font-bold uppercase tracking-widest flex items-center gap-1 pb-1 border-b-2 ${
+                            adminTab === 'customisations'
+                              ? 'border-black text-black'
+                              : 'border-transparent text-gray-400 hover:text-black'
+                          }`}
+                        >
+                          <Sparkles className="w-3.5 h-3.5" />
+                          <span>Custom ({customisations.length})</span>
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => setAdminTab('users')}
                           className={`text-[11px] font-bold uppercase tracking-widest flex items-center gap-1 pb-1 border-b-2 ${
                             adminTab === 'users'
@@ -825,6 +843,44 @@ export const ProfileModalView: React.FC = () => {
                                   >
                                     Verify Payment & Mark Paid
                                   </button>
+                                )}
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      )}
+
+                      {adminTab === 'customisations' && (
+                        <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                          {customisations.length === 0 ? (
+                            <p className="text-[11px] text-gray-400 uppercase tracking-wider text-center py-3">
+                              No customisation requests yet.
+                            </p>
+                          ) : (
+                            customisations.map((c) => (
+                              <div
+                                key={c.id}
+                                className="p-2.5 bg-white border border-[#E5E5E5] rounded-xs space-y-1 text-xs"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-bold text-black text-[11px] uppercase">
+                                    {c.productName}
+                                  </span>
+                                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#FDE7B8] text-[#1C1C1A]">
+                                    {formatCategoryLabel(c.category)}
+                                  </span>
+                                </div>
+                                {Object.keys(c.details || {}).length > 0 && (
+                                  <div className="text-[10px] text-gray-600">
+                                    {Object.entries(c.details)
+                                      .map(([k, v]) => `${k}: ${v}`)
+                                      .join(' · ')}
+                                  </div>
+                                )}
+                                {c.note && (
+                                  <p className="text-[10px] text-gray-500 italic">
+                                    "{c.note}"
+                                  </p>
                                 )}
                               </div>
                             ))
