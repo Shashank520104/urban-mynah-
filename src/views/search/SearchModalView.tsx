@@ -36,6 +36,9 @@ export const SearchModalView: React.FC = () => {
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-start justify-center p-4 pt-16 sm:pt-24">
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Search Products"
         className="w-full max-w-2xl bg-white shadow-2xl rounded-xs overflow-hidden animate-in fade-in duration-150"
         onClick={(e) => e.stopPropagation()}
       >

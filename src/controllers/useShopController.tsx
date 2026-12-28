@@ -191,6 +191,27 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [customisationProduct, setCustomisationProduct] = useState<Product | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    const handleGlobalEscape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (isCustomisationOpen) setIsCustomisationOpen(false);
+      else if (isProfileOpen) setIsProfileOpen(false);
+      else if (isCartOpen) setIsCartOpen(false);
+      else if (isFilterOpen) setIsFilterOpen(false);
+      else if (isAboutOpen) setIsAboutOpen(false);
+      else if (selectedProduct) closeProductDetail();
+    };
+    window.addEventListener('keydown', handleGlobalEscape);
+    return () => window.removeEventListener('keydown', handleGlobalEscape);
+  }, [
+    isCustomisationOpen,
+    isProfileOpen,
+    isCartOpen,
+    isFilterOpen,
+    isAboutOpen,
+    selectedProduct,
+  ]);
   const [sortOption, setSortOption] = useState<SortOption>('DEFAULT');
   const [filterOptions, setFilterOptions] = useState<FilterOptions>(DEFAULT_FILTERS);
 

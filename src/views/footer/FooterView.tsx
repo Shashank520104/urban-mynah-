@@ -30,11 +30,11 @@ export const FooterView: React.FC = () => {
 
           <div className="md:col-span-6 space-y-4">
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <img
-                src="/assets/canva/footer_um_logo.png"
+                src="/urban-mynah-monogram-padded.png"
                 alt="Urban Mynah UM Logo"
-                className="h-10 object-contain"
+                className="w-10 h-10 object-contain shrink-0"
                 onError={(e) => {
                   (e.target as HTMLElement).style.display = 'none';
                 }}
@@ -135,7 +135,7 @@ export const FooterView: React.FC = () => {
               </div>
             </form>
 
-            <div className="pt-6 text-[10px] text-gray-500">
+            <div className="pt-6 pb-16 sm:pb-0 text-[10px] text-gray-500">
               © {new Date().getFullYear()} Urban Mynah Studio • Handcrafted in India. All rights reserved.
             </div>
 
