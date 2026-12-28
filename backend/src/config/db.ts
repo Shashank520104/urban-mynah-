@@ -50,7 +50,7 @@ function ensureStoreFile(): void {
 
 export function readStore(): StoreData {
   ensureStoreFile();
-  const raw = fs.readFileSync(storeFile, 'utf-8');
+  const raw = fs.readFileSync(storeFile, 'utf-8').replace(/^\uFEFF/, '');
   const parsed = JSON.parse(raw) as Partial<StoreData>;
 
   const store: StoreData = {

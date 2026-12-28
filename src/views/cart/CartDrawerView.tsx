@@ -182,7 +182,10 @@ export const CartDrawerView: React.FC = () => {
   );
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-black/50 backdrop-blur-xs flex justify-end">
+    <div
+      onClick={handleCloseDrawer}
+      className="fixed inset-0 z-50 overflow-hidden bg-black/50 backdrop-blur-xs flex justify-end"
+    >
       <div
         role="dialog"
         aria-label="Shopping Cart"

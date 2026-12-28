@@ -1,5 +1,5 @@
 import path from 'path';
-import express from 'express';
+import express, { NextFunction, Request, Response } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import authRoutes from './routes/authRoutes.js';
@@ -32,6 +32,17 @@ app.use('/api/customisations', customisationRoutes);
 app.use('/api/newsletter', newsletterRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/uploads', uploadRoutes);
+
+app.use((_req: Request, res: Response) => {
+  res.status(404).json({ success: false, message: 'Route not found.' });
+});
+
+app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  res.status(400).json({
+    success: false,
+    message: err.message || 'Bad request.',
+  });
+});
 
 app.listen(port, () => {
   console.log(`Server running on http://localhost:${port}`);

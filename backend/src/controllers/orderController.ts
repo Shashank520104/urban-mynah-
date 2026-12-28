@@ -73,7 +73,37 @@ export function createOrder(req: AuthRequest, res: Response): void {
     return;
   }
 
-  const totalAmount = items.reduce(
+  const store = readStore();
+
+  const verifiedItems: OrderItem[] = [];
+  for (const item of items) {
+    const qty = Number(item.quantity);
+    if (!item.productId || Number.isNaN(qty) || qty < 1) {
+      res.status(400).json({
+        success: false,
+        message: 'Each item must have a valid productId and positive quantity.',
+      });
+      return;
+    }
+
+    const catalogProduct = store.products.find((p) => p.id === item.productId);
+    if (!catalogProduct) {
+      res.status(400).json({
+        success: false,
+        message: `Product '${item.productId}' not found in catalog.`,
+      });
+      return;
+    }
+
+    verifiedItems.push({
+      productId: catalogProduct.id,
+      name: catalogProduct.name,
+      price: catalogProduct.price,
+      quantity: Math.floor(qty),
+    });
+  }
+
+  const totalAmount = verifiedItems.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0
   );
@@ -82,7 +112,7 @@ export function createOrder(req: AuthRequest, res: Response): void {
     id: `ORD-${Date.now()}`,
     userId: req.user?.id,
     customerDetails,
-    items,
+    items: verifiedItems,
     totalAmount,
     paymentMethod: 'UPI',
     paymentId,
@@ -92,7 +122,6 @@ export function createOrder(req: AuthRequest, res: Response): void {
     createdAt: new Date().toISOString(),
   };
 
-  const store = readStore();
   store.orders.push(newOrder);
   writeStore(store);
 
