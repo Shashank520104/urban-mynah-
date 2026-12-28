@@ -65,6 +65,7 @@ interface ShopContextType {
 
   filteredProducts: Product[];
   allProducts: Product[];
+  isProductsLoading: boolean;
   publishNewProduct: (token: string, input: NewProductInput) => Promise<{ success: boolean; message?: string }>;
   editCatalogProduct: (token: string, productId: string, updates: Partial<NewProductInput>) => Promise<{ success: boolean; message?: string }>;
   removeCatalogProduct: (token: string, productId: string) => Promise<{ success: boolean; message?: string }>;
@@ -88,12 +89,17 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [activeCategory, setActiveCategory] = useState<CategoryType>('WALL HANGING');
 
   const [allProducts, setAllProducts] = useState<Product[]>(CANVA_PRODUCTS);
+  const [isProductsLoading, setIsProductsLoading] = useState<boolean>(true);
 
   useEffect(() => {
     const loadCatalog = async () => {
-      const apiProducts = await fetchAllProductsApi();
-      if (apiProducts && apiProducts.length > 0) {
-        setAllProducts(apiProducts);
+      try {
+        const apiProducts = await fetchAllProductsApi();
+        if (apiProducts && apiProducts.length > 0) {
+          setAllProducts(apiProducts);
+        }
+      } finally {
+        setIsProductsLoading(false);
       }
     };
     loadCatalog();
@@ -397,6 +403,7 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         resetFilters,
         filteredProducts,
         allProducts,
+        isProductsLoading,
         publishNewProduct,
         editCatalogProduct,
         removeCatalogProduct,

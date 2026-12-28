@@ -23,7 +23,7 @@ export const AboutUsModalView: React.FC = () => {
         role="dialog"
         aria-modal="true"
         aria-label="About Us"
-        className="relative w-full max-w-4xl bg-white shadow-2xl rounded-xs overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-4xl bg-white shadow-2xl rounded-xs overflow-hidden my-auto animate-in fade-in duration-150"
         onClick={(e) => e.stopPropagation()}
       >
 

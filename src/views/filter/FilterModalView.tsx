@@ -25,7 +25,7 @@ export const FilterModalView: React.FC = () => {
         role="dialog"
         aria-modal="true"
         aria-label="Filter Creations"
-        className="w-full max-w-lg bg-white shadow-2xl rounded-xs overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+        className="w-full max-w-lg bg-white shadow-2xl rounded-xs overflow-hidden animate-in fade-in duration-150"
         onClick={(e) => e.stopPropagation()}
       >
 

@@ -279,7 +279,7 @@ export const ProfileModalView: React.FC = () => {
         role="dialog"
         aria-modal="true"
         aria-label="Studio Patron Profile"
-        className="w-full max-w-xl bg-white shadow-2xl rounded-xs overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col"
+        className="w-full max-w-xl bg-white shadow-2xl rounded-xs overflow-hidden animate-in fade-in duration-150 max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
 

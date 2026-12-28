@@ -3,7 +3,7 @@ import { ProductCardView } from './ProductCardView';
 import { useShopController } from '../../controllers/useShopController';
 
 export const ProductGridView: React.FC = () => {
-  const { filteredProducts, resetFilters, activeCategory } = useShopController();
+  const { filteredProducts, resetFilters, isProductsLoading } = useShopController();
   const [visibleCount, setVisibleCount] = useState(6);
 
   const displayedProducts = filteredProducts.slice(0, visibleCount);
@@ -12,6 +12,28 @@ export const ProductGridView: React.FC = () => {
   const handleViewMore = () => {
     setVisibleCount((prev) => prev + 3);
   };
+
+  if (isProductsLoading) {
+    return (
+      <section className="w-full bg-[#FAF9F7] py-8 sm:py-12 px-4 sm:px-8">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="bg-white border border-[#EAEAEA] rounded-xs overflow-hidden animate-pulse"
+            >
+              <div className="w-full aspect-[4/3] bg-[#F3F2EF]" />
+              <div className="p-4 space-y-2.5 bg-[#FAF9F7]">
+                <div className="h-3.5 w-2/3 bg-[#E8E6E1] rounded-xs" />
+                <div className="h-3 w-full bg-[#E8E6E1] rounded-xs" />
+                <div className="h-8 w-full bg-[#E8E6E1] rounded-xs mt-2" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  }
 
   if (filteredProducts.length === 0) {
     return (
