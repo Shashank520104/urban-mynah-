@@ -75,6 +75,19 @@ export function createOrder(req: AuthRequest, res: Response): void {
 
   const store = readStore();
 
+  if (
+    cleanUtr &&
+    store.orders.some(
+      (o) => o.utrNumber && o.utrNumber.toLowerCase() === cleanUtr.toLowerCase()
+    )
+  ) {
+    res.status(409).json({
+      success: false,
+      message: 'This UTR / Transaction ID has already been used.',
+    });
+    return;
+  }
+
   const verifiedItems: OrderItem[] = [];
   for (const item of items) {
     const qty = Number(item.quantity);

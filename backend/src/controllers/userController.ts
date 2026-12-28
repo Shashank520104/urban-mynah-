@@ -27,6 +27,14 @@ export function changeUserRole(req: AuthRequest, res: Response): void {
     return;
   }
 
+  if (req.user?.id === id && role !== 'ADMIN') {
+    res.status(400).json({
+      success: false,
+      message: 'You cannot remove your own ADMIN role.',
+    });
+    return;
+  }
+
   const store = readStore();
   const user = store.users.find((u) => u.id === id);
   if (!user) {

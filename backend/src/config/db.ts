@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import bcrypt from 'bcryptjs';
-import mongoose, { Schema } from 'mongoose';
+import mongoose, { Model, Schema } from 'mongoose';
 import { INITIAL_PRODUCTS, Product } from '../models/productModel.js';
 import { Order } from '../models/orderModel.js';
 import { CustomisationRequest } from '../models/customisationModel.js';
@@ -20,16 +20,37 @@ export interface StoreData {
   reviews: ProductReview[];
 }
 
-const dataDir = path.resolve(process.cwd(), 'data');
-const storeFile = path.join(dataDir, 'store.json');
+function getStoreFilePath(): string {
+  if (process.env.STORE_FILE) {
+    return path.resolve(process.env.STORE_FILE);
+  }
+  return path.join(path.resolve(process.cwd(), 'data'), 'store.json');
+}
 
-const storeStateSchema = new Schema({
-  key: { type: String, required: true, unique: true },
-  data: { type: Schema.Types.Mixed, required: true },
-});
+const genericSchema = new Schema(
+  { id: { type: String, required: true, unique: true } },
+  { strict: false, versionKey: false }
+);
 
-const StoreStateModel =
-  mongoose.models.StoreState || mongoose.model('StoreState', storeStateSchema);
+const sessionDocSchema = new Schema(
+  { sessionId: { type: String, required: true, unique: true } },
+  { strict: false, versionKey: false }
+);
+
+const ProductDoc: Model<Record<string, unknown>> =
+  mongoose.models.Product || mongoose.model('Product', genericSchema);
+const OrderDoc: Model<Record<string, unknown>> =
+  mongoose.models.Order || mongoose.model('Order', genericSchema);
+const CustomisationDoc: Model<Record<string, unknown>> =
+  mongoose.models.Customisation || mongoose.model('Customisation', genericSchema);
+const SubscriberDoc: Model<Record<string, unknown>> =
+  mongoose.models.Subscriber || mongoose.model('Subscriber', genericSchema);
+const UserDoc: Model<Record<string, unknown>> =
+  mongoose.models.User || mongoose.model('User', genericSchema);
+const ReviewDoc: Model<Record<string, unknown>> =
+  mongoose.models.Review || mongoose.model('Review', genericSchema);
+const SessionDoc: Model<Record<string, unknown>> =
+  mongoose.models.Session || mongoose.model('Session', sessionDocSchema);
 
 let memoryCache: StoreData | null = null;
 let mongoEnabled = false;
@@ -76,8 +97,10 @@ function normalizeStore(parsed: Partial<StoreData>): StoreData {
 }
 
 function ensureStoreFile(): void {
-  if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir, { recursive: true });
+  const storeFile = getStoreFilePath();
+  const dir = path.dirname(storeFile);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
   }
   if (!fs.existsSync(storeFile)) {
     fs.writeFileSync(
@@ -86,6 +109,38 @@ function ensureStoreFile(): void {
       'utf-8'
     );
   }
+}
+
+async function syncCollection<T extends Record<string, unknown>>(
+  model: Model<Record<string, unknown>>,
+  items: T[],
+  keyField: string
+): Promise<void> {
+  const keys = items.map((item) => item[keyField]);
+  await model.deleteMany({ [keyField]: { $nin: keys } });
+  if (items.length === 0) return;
+
+  await model.bulkWrite(
+    items.map((item) => ({
+      updateOne: {
+        filter: { [keyField]: item[keyField] },
+        update: { $set: item },
+        upsert: true,
+      },
+    }))
+  );
+}
+
+async function syncAllToMongo(data: StoreData): Promise<void> {
+  await Promise.all([
+    syncCollection(ProductDoc, data.products as unknown as Record<string, unknown>[], 'id'),
+    syncCollection(OrderDoc, data.orders as unknown as Record<string, unknown>[], 'id'),
+    syncCollection(CustomisationDoc, data.customisations as unknown as Record<string, unknown>[], 'id'),
+    syncCollection(SubscriberDoc, data.subscribers as unknown as Record<string, unknown>[], 'id'),
+    syncCollection(UserDoc, data.users as unknown as Record<string, unknown>[], 'id'),
+    syncCollection(ReviewDoc, data.reviews as unknown as Record<string, unknown>[], 'id'),
+    syncCollection(SessionDoc, data.sessions as unknown as Record<string, unknown>[], 'sessionId'),
+  ]);
 }
 
 export async function initDatabase(): Promise<void> {
@@ -99,15 +154,34 @@ export async function initDatabase(): Promise<void> {
   await mongoose.connect(mongoUri);
   mongoEnabled = true;
 
-  const existing = await StoreStateModel.findOne({ key: 'main' });
-  if (existing && existing.data) {
-    memoryCache = normalizeStore(existing.data as Partial<StoreData>);
+  const [products, orders, customisations, subscribers, users, reviews, sessions] =
+    await Promise.all([
+      ProductDoc.find({}, { _id: 0 }).lean(),
+      OrderDoc.find({}, { _id: 0 }).lean(),
+      CustomisationDoc.find({}, { _id: 0 }).lean(),
+      SubscriberDoc.find({}, { _id: 0 }).lean(),
+      UserDoc.find({}, { _id: 0 }).lean(),
+      ReviewDoc.find({}, { _id: 0 }).lean(),
+      SessionDoc.find({}, { _id: 0 }).lean(),
+    ]);
+
+  const hasExistingData = products.length > 0 || users.length > 0;
+  if (hasExistingData) {
+    memoryCache = normalizeStore({
+      products: products as unknown as Product[],
+      orders: orders as unknown as Order[],
+      customisations: customisations as unknown as CustomisationRequest[],
+      subscribers: subscribers as unknown as Subscriber[],
+      users: users as unknown as User[],
+      reviews: reviews as unknown as ProductReview[],
+      sessions: sessions as unknown as UserSession[],
+    });
   } else {
     memoryCache = getDefaultStoreData();
-    await StoreStateModel.create({ key: 'main', data: memoryCache });
+    await syncAllToMongo(memoryCache);
   }
 
-  console.log('Storage mode: MongoDB Atlas connected');
+  console.log('Storage mode: MongoDB Atlas connected (separate collections)');
 }
 
 export function readStore(): StoreData {
@@ -116,7 +190,7 @@ export function readStore(): StoreData {
   }
 
   ensureStoreFile();
-  const raw = fs.readFileSync(storeFile, 'utf-8').replace(/^\uFEFF/, '');
+  const raw = fs.readFileSync(getStoreFilePath(), 'utf-8').replace(/^\uFEFF/, '');
   const parsed = JSON.parse(raw) as Partial<StoreData>;
   return normalizeStore(parsed);
 }
@@ -124,16 +198,12 @@ export function readStore(): StoreData {
 export function writeStore(data: StoreData): void {
   if (mongoEnabled) {
     memoryCache = JSON.parse(JSON.stringify(data)) as StoreData;
-    void StoreStateModel.findOneAndUpdate(
-      { key: 'main' },
-      { key: 'main', data: memoryCache },
-      { upsert: true }
-    ).catch((err) => {
+    void syncAllToMongo(memoryCache).catch((err) => {
       console.error('Failed to sync store to MongoDB:', err);
     });
     return;
   }
 
   ensureStoreFile();
-  fs.writeFileSync(storeFile, JSON.stringify(data, null, 2), 'utf-8');
+  fs.writeFileSync(getStoreFilePath(), JSON.stringify(data, null, 2), 'utf-8');
 }

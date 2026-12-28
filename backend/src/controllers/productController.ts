@@ -118,6 +118,17 @@ export function addProductReview(req: AuthRequest, res: Response): void {
     return;
   }
 
+  const alreadyReviewed = store.reviews.some(
+    (r) => r.productId === productId && r.userId === req.user?.id
+  );
+  if (alreadyReviewed) {
+    res.status(409).json({
+      success: false,
+      message: 'You have already reviewed this product.',
+    });
+    return;
+  }
+
   const user = store.users.find((u) => u.id === req.user?.id);
   const newReview: ProductReview = {
     id: `rev-${Date.now()}`,
