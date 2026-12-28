@@ -55,9 +55,17 @@ export function createOrder(req: AuthRequest, res: Response): void {
   }
 
   const method = paymentMethod || 'UPI';
+  if (method !== 'UPI') {
+    res.status(400).json({
+      success: false,
+      message: 'Only UPI payment is accepted.',
+    });
+    return;
+  }
+
   const cleanUtr = utrNumber?.trim();
 
-  if (method === 'UPI' && !paymentId && (!cleanUtr || cleanUtr.length < 8)) {
+  if (!paymentId && (!cleanUtr || cleanUtr.length < 8)) {
     res.status(400).json({
       success: false,
       message: 'Valid UPI UTR / Transaction ID (min 8 characters) is required.',
@@ -76,15 +84,10 @@ export function createOrder(req: AuthRequest, res: Response): void {
     customerDetails,
     items,
     totalAmount,
-    paymentMethod: method,
+    paymentMethod: 'UPI',
     paymentId,
     utrNumber: cleanUtr,
-    paymentStatus:
-      method === 'COD'
-        ? 'PENDING'
-        : paymentId
-        ? 'PAID'
-        : 'PENDING_VERIFICATION',
+    paymentStatus: paymentId ? 'PAID' : 'PENDING_VERIFICATION',
     orderStatus: 'PENDING',
     createdAt: new Date().toISOString(),
   };

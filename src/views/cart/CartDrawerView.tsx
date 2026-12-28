@@ -46,7 +46,7 @@ export const CartDrawerView: React.FC = () => {
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('');
   const [pincode, setPincode] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'COD'>('UPI');
+  const paymentMethod = 'UPI';
   const [upiInfo, setUpiInfo] = useState<{
     upiId: string;
     payeeName: string;
@@ -135,11 +135,6 @@ export const CartDrawerView: React.FC = () => {
 
   const handleProceedFromShipping = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (paymentMethod === 'COD') {
-      await finalizeOrder();
-      return;
-    }
 
     setIsSubmitting(true);
     const config = await fetchUpiConfigApi();
@@ -463,34 +458,11 @@ export const CartDrawerView: React.FC = () => {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-600 mb-1">
-                  Payment Method
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod('UPI')}
-                    className={`py-2 text-xs font-bold uppercase tracking-wider rounded-xs border ${
-                      paymentMethod === 'UPI'
-                        ? 'bg-[#FDE7B8] border-black text-black'
-                        : 'bg-white border-[#DCDCDC] text-gray-600'
-                    }`}
-                  >
-                    UPI QR / G-Pay
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod('COD')}
-                    className={`py-2 text-xs font-bold uppercase tracking-wider rounded-xs border ${
-                      paymentMethod === 'COD'
-                        ? 'bg-[#FDE7B8] border-black text-black'
-                        : 'bg-white border-[#DCDCDC] text-gray-600'
-                    }`}
-                  >
-                    Cash on Delivery
-                  </button>
-                </div>
+              <div className="p-2.5 bg-[#FAF9F7] border border-[#E5E5E5] rounded-xs text-[11px] font-bold uppercase tracking-wider text-black flex items-center justify-between">
+                <span>Payment Mode</span>
+                <span className="bg-[#FDE7B8] px-2 py-0.5 rounded-full text-[10px]">
+                  UPI QR / G-Pay Only
+                </span>
               </div>
             </form>
           ) : cart.length === 0 ? (
@@ -595,9 +567,7 @@ export const CartDrawerView: React.FC = () => {
                 <span>
                   {isSubmitting
                     ? 'Please wait...'
-                    : paymentMethod === 'UPI'
-                    ? `SHOW UPI QR (₹ ${cartTotal})`
-                    : `PLACE COD ORDER (₹ ${cartTotal})`}
+                    : `SHOW UPI QR (₹ ${cartTotal})`}
                 </span>
                 <ArrowRight className="w-4 h-4" />
               </button>
