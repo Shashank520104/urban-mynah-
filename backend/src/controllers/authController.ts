@@ -10,7 +10,11 @@ import {
   JwtPayload,
 } from '../middlewares/authMiddleware.js';
 import { User, toPublicUser } from '../models/userModel.js';
-import { sendLoginAlertEmail, sendWelcomeEmail } from '../services/emailService.js';
+import {
+  sendLoginAlertEmail,
+  sendPasswordResetOtpEmail,
+  sendWelcomeEmail,
+} from '../services/emailService.js';
 
 export async function register(req: Request, res: Response): Promise<void> {
   const { name, email, password } = req.body as {
@@ -170,5 +174,119 @@ export function logout(req: AuthRequest, res: Response): void {
   res.status(200).json({
     success: true,
     message: 'Logged out successfully.',
+  });
+}
+
+export async function forgotPassword(req: Request, res: Response): Promise<void> {
+  const { email } = req.body as { email?: string };
+
+  if (!email || !email.trim()) {
+    res.status(400).json({
+      success: false,
+      message: 'Please enter your registered email address.',
+    });
+    return;
+  }
+
+  const store = readStore();
+  const normalizedEmail = email.toLowerCase().trim();
+  const user = store.users.find((u) => u.email.toLowerCase() === normalizedEmail);
+
+  if (user) {
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    user.resetOtpHash = await bcrypt.hash(otp, 10);
+    user.resetOtpExpiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+    user.resetOtpAttempts = 0;
+    writeStore(store);
+    void sendPasswordResetOtpEmail(user, otp);
+  }
+
+  res.status(200).json({
+    success: true,
+    message: 'If an account exists for this email, a 6-digit reset code has been sent.',
+  });
+}
+
+export async function resetPassword(req: Request, res: Response): Promise<void> {
+  const { email, otp, newPassword } = req.body as {
+    email?: string;
+    otp?: string;
+    newPassword?: string;
+  };
+
+  if (!email || !otp || !newPassword) {
+    res.status(400).json({
+      success: false,
+      message: 'Email, verification code, and new password are required.',
+    });
+    return;
+  }
+
+  if (newPassword.length < 6) {
+    res.status(400).json({
+      success: false,
+      message: 'New password must be at least 6 characters long.',
+    });
+    return;
+  }
+
+  const store = readStore();
+  const normalizedEmail = email.toLowerCase().trim();
+  const user = store.users.find((u) => u.email.toLowerCase() === normalizedEmail);
+
+  if (!user || !user.resetOtpHash || !user.resetOtpExpiresAt) {
+    res.status(400).json({
+      success: false,
+      message: 'Invalid or expired verification code.',
+    });
+    return;
+  }
+
+  if (new Date(user.resetOtpExpiresAt).getTime() <= Date.now()) {
+    user.resetOtpHash = undefined;
+    user.resetOtpExpiresAt = undefined;
+    user.resetOtpAttempts = undefined;
+    writeStore(store);
+    res.status(400).json({
+      success: false,
+      message: 'Verification code has expired. Please request a new one.',
+    });
+    return;
+  }
+
+  const cleanOtp = otp.replace(/\s+/g, '').trim();
+  const isOtpValid = await bcrypt.compare(cleanOtp, user.resetOtpHash);
+  if (!isOtpValid) {
+    const attempts = (user.resetOtpAttempts || 0) + 1;
+    if (attempts >= 5) {
+      user.resetOtpHash = undefined;
+      user.resetOtpExpiresAt = undefined;
+      user.resetOtpAttempts = undefined;
+      writeStore(store);
+      res.status(400).json({
+        success: false,
+        message: 'Too many invalid attempts. Please request a new verification code.',
+      });
+      return;
+    }
+    user.resetOtpAttempts = attempts;
+    writeStore(store);
+    res.status(400).json({
+      success: false,
+      message: 'Invalid verification code.',
+    });
+    return;
+  }
+
+  user.password = await bcrypt.hash(newPassword, 10);
+  user.resetOtpHash = undefined;
+  user.resetOtpExpiresAt = undefined;
+  user.resetOtpAttempts = undefined;
+  store.sessions = store.sessions.filter((s) => s.userId !== user.id);
+  writeStore(store);
+
+  res.status(200).json({
+    success: true,
+    message: 'Password updated successfully. You can now sign in.',
   });
 }

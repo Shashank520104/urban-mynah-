@@ -2,9 +2,10 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import app from '../src/app.js';
 import { initDatabase } from '../src/config/db.js';
+import * as emailService from '../src/services/emailService.js';
 
 const testStoreFile = path.join(
   os.tmpdir(),
@@ -134,5 +135,72 @@ describe('Urban Mynah Backend API', () => {
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ role: 'USER' });
     expect(selfDemote.status).toBe(400);
+  });
+
+  it('supports forgot-password OTP flow, revokes old sessions, and locks out brute-force OTPs', async () => {
+    let capturedOtp = '';
+    const spy = vi
+      .spyOn(emailService, 'sendPasswordResetOtpEmail')
+      .mockImplementation(async (_user, otp) => {
+        capturedOtp = otp;
+      });
+
+    const forgotRes = await request(app).post('/api/auth/forgot-password').send({
+      email: 'patron@test.com',
+    });
+    expect(forgotRes.status).toBe(200);
+    expect(capturedOtp).toMatch(/^\d{6}$/);
+
+    const badOtp = await request(app).post('/api/auth/reset-password').send({
+      email: 'patron@test.com',
+      otp: '000000',
+      newPassword: 'newpassword123',
+    });
+    expect(badOtp.status).toBe(400);
+
+    const resetRes = await request(app).post('/api/auth/reset-password').send({
+      email: 'patron@test.com',
+      otp: capturedOtp,
+      newPassword: 'newpassword123',
+    });
+    expect(resetRes.status).toBe(200);
+
+    const oldSessionCheck = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(oldSessionCheck.status).toBe(401);
+
+    const oldPassLogin = await request(app).post('/api/auth/login').send({
+      email: 'patron@test.com',
+      password: 'password123',
+    });
+    expect(oldPassLogin.status).toBe(401);
+
+    const newPassLogin = await request(app).post('/api/auth/login').send({
+      email: 'patron@test.com',
+      password: 'newpassword123',
+    });
+    expect(newPassLogin.status).toBe(200);
+
+    await request(app).post('/api/auth/forgot-password').send({
+      email: 'patron@test.com',
+    });
+    for (let i = 0; i < 4; i++) {
+      const attempt = await request(app).post('/api/auth/reset-password').send({
+        email: 'patron@test.com',
+        otp: '000001',
+        newPassword: 'anotherpassword',
+      });
+      expect(attempt.status).toBe(400);
+    }
+    const fifthAttempt = await request(app).post('/api/auth/reset-password').send({
+      email: 'patron@test.com',
+      otp: '000001',
+      newPassword: 'anotherpassword',
+    });
+    expect(fifthAttempt.status).toBe(400);
+    expect(fifthAttempt.body.message).toMatch(/Too many invalid attempts/i);
+
+    spy.mockRestore();
   });
 });

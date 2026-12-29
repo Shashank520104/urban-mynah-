@@ -7,6 +7,9 @@ export interface User {
   password: string;
   role: Role;
   createdAt: string;
+  resetOtpHash?: string;
+  resetOtpExpiresAt?: string;
+  resetOtpAttempts?: number;
 }
 
 export interface PublicUser {

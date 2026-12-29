@@ -64,6 +64,52 @@ export async function fetchUpiConfigApi(): Promise<{
   return { upiId: '7019061213@kotakbank', payeeName: 'Urban Mynah Studio' };
 }
 
+export async function forgotPasswordApi(
+  email: string
+): Promise<{ success: boolean; message: string }> {
+  try {
+    const response = await fetch(`${API_BASE}/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    const data = await response.json();
+    return {
+      success: Boolean(response.ok && data.success),
+      message: data.message || 'Reset code requested.',
+    };
+  } catch {
+    return {
+      success: false,
+      message: 'Unable to reach server. Please try again.',
+    };
+  }
+}
+
+export async function resetPasswordApi(
+  email: string,
+  otp: string,
+  newPassword: string
+): Promise<{ success: boolean; message: string }> {
+  try {
+    const response = await fetch(`${API_BASE}/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, otp, newPassword }),
+    });
+    const data = await response.json();
+    return {
+      success: Boolean(response.ok && data.success),
+      message: data.message || 'Password reset completed.',
+    };
+  } catch {
+    return {
+      success: false,
+      message: 'Unable to reach server. Please try again.',
+    };
+  }
+}
+
 export async function createOrderApi(
   items: { productId: string; name: string; price: number; quantity: number }[],
   paymentMethod = 'UPI',

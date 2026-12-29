@@ -35,6 +35,8 @@ import {
   fetchAllOrdersApi,
   fetchCustomisationsApi,
   fetchMyOrdersApi,
+  forgotPasswordApi,
+  resetPasswordApi,
   updateCustomisationStatusApi,
   updateOrderStatusApi,
   verifyOrderPaymentApi,
@@ -72,10 +74,18 @@ export const ProfileModalView: React.FC = () => {
     changeRole,
   } = useAuthController();
 
-  const [authTab, setAuthTab] = useState<'login' | 'register'>('login');
+  const [authTab, setAuthTab] = useState<'login' | 'register' | 'forgot'>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [resetStep, setResetStep] = useState<1 | 2>(1);
+  const [resetOtp, setResetOtp] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetFeedback, setResetFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
 
   const [adminTab, setAdminTab] = useState<'users' | 'products' | 'orders' | 'customisations'>('products');
   const [myOrders, setMyOrders] = useState<OrderRecord[]>([]);
@@ -278,7 +288,7 @@ export const ProfileModalView: React.FC = () => {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Studio Patron Profile"
+        aria-label="My Account"
         className="w-full max-w-xl bg-white shadow-2xl rounded-xs overflow-hidden animate-in fade-in duration-150 max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
@@ -287,7 +297,7 @@ export const ProfileModalView: React.FC = () => {
           <div className="flex items-center gap-2">
             <User className="w-4 h-4 text-black" />
             <span className="text-xs font-bold tracking-super text-black uppercase">
-              STUDIO PATRON PROFILE
+              MY ACCOUNT
             </span>
           </div>
           <button
@@ -308,6 +318,7 @@ export const ProfileModalView: React.FC = () => {
                   type="button"
                   onClick={() => {
                     setAuthTab('login');
+                    setResetFeedback(null);
                     clearMessages();
                   }}
                   className={`text-xs font-bold uppercase tracking-widest pb-1 border-b-2 transition-colors ${
@@ -322,6 +333,7 @@ export const ProfileModalView: React.FC = () => {
                   type="button"
                   onClick={() => {
                     setAuthTab('register');
+                    setResetFeedback(null);
                     clearMessages();
                   }}
                   className={`text-xs font-bold uppercase tracking-widest pb-1 border-b-2 transition-colors ${
@@ -346,67 +358,228 @@ export const ProfileModalView: React.FC = () => {
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-3">
-                {authTab === 'register' && (
+              {resetFeedback && (
+                <div
+                  className={`p-2.5 border text-[11px] rounded-xs ${
+                    resetFeedback.type === 'success'
+                      ? 'bg-green-50 border-green-200 text-green-700'
+                      : 'bg-red-50 border-red-200 text-red-700'
+                  }`}
+                >
+                  {resetFeedback.text}
+                </div>
+              )}
+
+              {authTab === 'forgot' ? (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setResetFeedback(null);
+                    setResetBusy(true);
+                    if (resetStep === 1) {
+                      const res = await forgotPasswordApi(email);
+                      setResetBusy(false);
+                      if (res.success) {
+                        setResetFeedback({ type: 'success', text: res.message });
+                        setResetStep(2);
+                      } else {
+                        setResetFeedback({ type: 'error', text: res.message });
+                      }
+                    } else {
+                      const res = await resetPasswordApi(email, resetOtp, newPassword);
+                      setResetBusy(false);
+                      if (res.success) {
+                        setResetFeedback({ type: 'success', text: res.message });
+                        setResetOtp('');
+                        setNewPassword('');
+                        setPassword('');
+                        setResetStep(1);
+                        setAuthTab('login');
+                      } else {
+                        setResetFeedback({ type: 'error', text: res.message });
+                      }
+                    }
+                  }}
+                  className="space-y-3"
+                >
+                  <div className="text-xs font-bold uppercase tracking-widest text-black">
+                    Reset Your Password
+                  </div>
+                  <p className="text-[11px] text-gray-600 leading-relaxed">
+                    {resetStep === 1
+                      ? 'Enter your registered email address and we will send a 6-digit verification code to your inbox.'
+                      : 'Enter the 6-digit code sent to your email along with your new password.'}
+                  </p>
+
                   <div>
                     <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-600 mb-1">
-                      Full Name
+                      Email Address
                     </label>
                     <input
-                      type="text"
+                      type="email"
                       required
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Rohan Sharma"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
                       className="w-full px-3 py-2 text-xs bg-white border border-[#DCDCDC] rounded-xs focus:outline-none focus:border-black"
                     />
                   </div>
-                )}
 
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-600 mb-1">
-                    Email Address
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#DCDCDC] rounded-xs focus:outline-none focus:border-black"
-                  />
-                </div>
+                  {resetStep === 2 && (
+                    <>
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-600 mb-1">
+                          6-Digit Verification Code
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          minLength={6}
+                          maxLength={6}
+                          value={resetOtp}
+                          onChange={(e) => setResetOtp(e.target.value)}
+                          placeholder="123456"
+                          className="w-full px-3 py-2 text-xs bg-white border border-[#DCDCDC] rounded-xs focus:outline-none focus:border-black tracking-widest"
+                        />
+                      </div>
 
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-600 mb-1">
-                    Password
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Minimum 6 characters"
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#DCDCDC] rounded-xs focus:outline-none focus:border-black"
-                  />
-                </div>
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-600 mb-1">
+                          New Password
+                        </label>
+                        <input
+                          type="password"
+                          required
+                          minLength={6}
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          placeholder="Minimum 6 characters"
+                          className="w-full px-3 py-2 text-xs bg-white border border-[#DCDCDC] rounded-xs focus:outline-none focus:border-black"
+                        />
+                      </div>
+                    </>
+                  )}
 
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="w-full py-2.5 bg-[#1C1C1A] hover:bg-black text-white text-xs font-bold uppercase tracking-widest rounded-xs disabled:opacity-50 flex items-center justify-center gap-2"
-                >
-                  <Lock className="w-3.5 h-3.5" />
-                  <span>
-                    {isLoading
-                      ? 'Please wait...'
-                      : authTab === 'login'
-                      ? 'Sign In to Studio'
-                      : 'Register Patron Account'}
-                  </span>
-                </button>
-              </form>
+                  <button
+                    type="submit"
+                    disabled={resetBusy}
+                    className="w-full py-2.5 bg-[#1C1C1A] hover:bg-black text-white text-xs font-bold uppercase tracking-widest rounded-xs disabled:opacity-50 flex items-center justify-center gap-2"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>
+                      {resetBusy
+                        ? 'Please wait...'
+                        : resetStep === 1
+                        ? 'Send Reset Code'
+                        : 'Update Password'}
+                    </span>
+                  </button>
+
+                  <div className="flex items-center justify-between pt-1 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthTab('login');
+                        setResetStep(1);
+                        setResetFeedback(null);
+                      }}
+                      className="text-gray-600 hover:text-black underline"
+                    >
+                      Back to Sign In
+                    </button>
+                    {resetStep === 2 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setResetStep(1);
+                          setResetFeedback(null);
+                        }}
+                        className="text-gray-600 hover:text-black underline"
+                      >
+                        Resend Code
+                      </button>
+                    )}
+                  </div>
+                </form>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-3">
+                  {authTab === 'register' && (
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-600 mb-1">
+                        Full Name
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Rohan Sharma"
+                        className="w-full px-3 py-2 text-xs bg-white border border-[#DCDCDC] rounded-xs focus:outline-none focus:border-black"
+                      />
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-600 mb-1">
+                      Email Address
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="w-full px-3 py-2 text-xs bg-white border border-[#DCDCDC] rounded-xs focus:outline-none focus:border-black"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-600">
+                        Password
+                      </label>
+                      {authTab === 'login' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            clearMessages();
+                            setResetFeedback(null);
+                            setResetStep(1);
+                            setAuthTab('forgot');
+                          }}
+                          className="text-[11px] text-gray-600 hover:text-black underline"
+                        >
+                          Forgot Password?
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Minimum 6 characters"
+                      className="w-full px-3 py-2 text-xs bg-white border border-[#DCDCDC] rounded-xs focus:outline-none focus:border-black"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={isLoading}
+                    className="w-full py-2.5 bg-[#1C1C1A] hover:bg-black text-white text-xs font-bold uppercase tracking-widest rounded-xs disabled:opacity-50 flex items-center justify-center gap-2"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>
+                      {isLoading
+                        ? 'Please wait...'
+                        : authTab === 'login'
+                        ? 'Sign In'
+                        : 'Create Account'}
+                    </span>
+                  </button>
+                </form>
+              )}
             </div>
           ) : (
             <div className="space-y-4">

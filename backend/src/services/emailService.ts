@@ -77,12 +77,12 @@ function wrapEmailLayout(title: string, bodyHtml: string): string {
 }
 
 export async function sendWelcomeEmail(user: Pick<User, 'name' | 'email'>): Promise<void> {
-  const safeName = escapeHtml(user.name || 'Patron');
+  const safeName = escapeHtml(user.name || 'Customer');
   const safeEmail = escapeHtml(user.email);
   const subject = 'Welcome to Urban Mynah Studio — Your Account Is Ready';
 
   const text =
-    `Namaste ${user.name || 'Patron'},\n\n` +
+    `Namaste ${user.name || 'Customer'},\n\n` +
     `Welcome to Urban Mynah Studio! Your account (${user.email}) has been registered successfully.\n\n` +
     `How Urban Mynah Works:\n` +
     `1. Explore Handcrafted Pieces: Browse dreamcatchers, wall hangings, bookmarks, and mixed-media art made in India.\n` +
@@ -119,7 +119,7 @@ export async function sendWelcomeEmail(user: Pick<User, 'name' | 'email'>): Prom
 }
 
 export async function sendLoginAlertEmail(user: Pick<User, 'name' | 'email'>): Promise<void> {
-  const safeName = escapeHtml(user.name || 'Patron');
+  const safeName = escapeHtml(user.name || 'Customer');
   const safeEmail = escapeHtml(user.email);
   const loginTime = new Date().toLocaleString('en-IN', {
     timeZone: 'Asia/Kolkata',
@@ -129,7 +129,7 @@ export async function sendLoginAlertEmail(user: Pick<User, 'name' | 'email'>): P
   const subject = 'Urban Mynah Studio — New Sign-In to Your Account';
 
   const text =
-    `Namaste ${user.name || 'Patron'},\n\n` +
+    `Namaste ${user.name || 'Customer'},\n\n` +
     `A new sign-in was recorded for your Urban Mynah Studio account (${user.email}) on ${loginTime} IST.\n\n` +
     `From your account, you can:\n` +
     `- Browse and purchase handcrafted dreamcatchers and wall decor via UPI QR checkout\n` +
@@ -160,6 +160,45 @@ export async function sendLoginAlertEmail(user: Pick<User, 'name' | 'email'>): P
   );
 }
 
+export async function sendPasswordResetOtpEmail(
+  user: Pick<User, 'name' | 'email'>,
+  otp: string
+): Promise<void> {
+  const safeName = escapeHtml(user.name || 'Customer');
+  const safeOtp = escapeHtml(otp);
+  const subject = 'Urban Mynah Studio — Password Reset Code';
+
+  const text =
+    `Namaste ${user.name || 'Customer'},\n\n` +
+    `We received a request to reset the password for your Urban Mynah Studio account (${user.email}).\n\n` +
+    `Your 6-digit verification code is: ${otp}\n` +
+    `This code is valid for 10 minutes.\n\n` +
+    `If you did not request a password reset, you can safely ignore this email.\n\n` +
+    `Warm regards,\nUrban Mynah Studio`;
+
+  const bodyHtml = `
+    <p style="font-size:14px;line-height:1.7;margin:0 0 14px 0;">Namaste ${safeName},</p>
+    <p style="font-size:14px;line-height:1.7;margin:0 0 16px 0;">
+      We received a request to reset your <strong>Urban Mynah Studio</strong> password. Enter the verification code below on the website to set a new password:
+    </p>
+    <div style="background-color:#FAF9F7;border:1px solid #EAE6DF;padding:18px;text-align:center;margin:0 0 18px 0;">
+      <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#666662;margin-bottom:6px;">Password Reset Code</div>
+      <div style="font-size:26px;font-weight:bold;letter-spacing:6px;color:#1C1C1A;">${safeOtp}</div>
+      <div style="font-size:11px;color:#666662;margin-top:6px;">Valid for 10 minutes</div>
+    </div>
+    <p style="font-size:12px;line-height:1.6;margin:0;color:#666662;">
+      If you did not request this change, you can safely ignore this email — your password will remain unchanged.
+    </p>
+  `;
+
+  await deliverEmail(
+    user.email,
+    subject,
+    text,
+    wrapEmailLayout('Reset Your Password', bodyHtml)
+  );
+}
+
 export async function sendOrderConfirmationEmail(
   toEmail: string | undefined,
   order: Order
@@ -172,7 +211,7 @@ export async function sendOrderConfirmationEmail(
     .join('\n');
 
   const text =
-    `Namaste ${order.customerDetails?.name || 'Patron'},\n\n` +
+    `Namaste ${order.customerDetails?.name || 'Customer'},\n\n` +
     `Thank you for your order with Urban Mynah Studio!\n` +
     `Order ID: ${order.id}\n` +
     `Total: ₹${order.totalAmount} (${order.paymentMethod} - ${order.paymentStatus})\n\n` +
@@ -191,7 +230,7 @@ export async function sendOrderStatusEmail(
 
   const subject = `Urban Mynah Order ${order.id} — ${order.orderStatus}`;
   const text =
-    `Namaste ${order.customerDetails?.name || 'Patron'},\n\n` +
+    `Namaste ${order.customerDetails?.name || 'Customer'},\n\n` +
     `Your Urban Mynah order (${order.id}) status is now: ${order.orderStatus}.\n` +
     `Total: ₹${order.totalAmount}\n\n` +
     `Warm regards,\nUrban Mynah Studio`;
