@@ -22,7 +22,7 @@ export const ProductGridView: React.FC = () => {
               key={idx}
               className="bg-white border border-[#EAEAEA] rounded-xs overflow-hidden animate-pulse"
             >
-              <div className="w-full aspect-[4/3] bg-[#F3F2EF]" />
+              <div className="w-full aspect-[4/5] bg-[#F3F2EF]" />
               <div className="p-4 space-y-2.5 bg-[#FAF9F7]">
                 <div className="h-3.5 w-2/3 bg-[#E8E6E1] rounded-xs" />
                 <div className="h-3 w-full bg-[#E8E6E1] rounded-xs" />

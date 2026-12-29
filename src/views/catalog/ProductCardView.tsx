@@ -19,7 +19,7 @@ export const ProductCardView: React.FC<ProductCardProps> = ({ product }) => {
         !product.inStock ? 'opacity-80' : ''
       }`}
     >
-      <div className="relative w-full aspect-[4/3] bg-[#F9F9F9] overflow-hidden flex items-center justify-center">
+      <div className="relative w-full aspect-[4/5] bg-[#F5F3EE] overflow-hidden flex items-center justify-center p-2">
         {!product.inStock ? (
           <div className="absolute top-2.5 left-2.5 z-10">
             <span className="bg-[#1C1C1A] text-white text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-xs">
@@ -55,7 +55,7 @@ export const ProductCardView: React.FC<ProductCardProps> = ({ product }) => {
         <img
           src={product.image}
           alt={product.name}
-          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 will-change-transform"
+          className="w-full h-full object-contain object-center group-hover:scale-105 transition-transform duration-500 will-change-transform"
           loading="lazy"
           decoding="async"
         />
