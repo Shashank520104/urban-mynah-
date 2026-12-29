@@ -43,7 +43,7 @@ export const FooterView: React.FC = () => {
 
             <div className="bg-white p-5 sm:p-6 rounded-xs shadow-xs border border-[#CCCCCC] max-w-md space-y-3">
               <p className="text-xs text-[#333333] leading-relaxed">
-                Founded by Sriwani and team, creating thoughtful handmade pieces for your spaces.
+                Founded by Sriwani, creating thoughtful handmade pieces for your spaces.
               </p>
 
               <div className="pt-2 border-t border-[#EEEEEE] space-y-2 text-xs text-[#222222]">

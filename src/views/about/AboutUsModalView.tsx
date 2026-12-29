@@ -81,15 +81,15 @@ export const AboutUsModalView: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-12 items-stretch">
 
-          <div className="md:col-span-5 bg-[#EAE6DC] relative overflow-hidden">
+          <div className="md:col-span-5 bg-[#F3F2EF] p-5 sm:p-6 flex items-center justify-center border-b md:border-b-0 md:border-r border-[#E8E4DA]">
             <img
               src="/assets/canva/founder_sriwani.jpg"
               alt="Sriwani Choudhary, Founder of Urban Mynah"
-              className="w-full h-80 sm:h-96 md:h-full md:min-h-[460px] object-cover object-top block"
+              className="w-full max-w-[280px] sm:max-w-[320px] md:max-w-full h-auto object-contain rounded-xs shadow-xs block"
             />
           </div>
 
-          <div className="md:col-span-7 p-6 sm:p-10 md:p-12 flex flex-col justify-center bg-[#FAF9F5]">
+          <div className="md:col-span-7 p-6 sm:p-8 md:p-10 flex flex-col justify-center bg-[#FAF9F5]">
             <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#7A756B]">
               Meet The Founder
             </div>
