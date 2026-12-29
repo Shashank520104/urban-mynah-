@@ -1,8 +1,11 @@
-import nodemailer from 'nodemailer';
+import nodemailer, { Transporter } from 'nodemailer';
 import { Order } from '../models/orderModel.js';
 import { User } from '../models/userModel.js';
 
-function getTransporter() {
+let cachedTransporter: Transporter | null = null;
+let cachedConfigKey = '';
+
+function getTransporter(): Transporter | null {
   const host = process.env.SMTP_HOST;
   const port = Number(process.env.SMTP_PORT) || 587;
   const user = process.env.SMTP_USER;
@@ -12,12 +15,26 @@ function getTransporter() {
     return null;
   }
 
-  return nodemailer.createTransport({
+  const configKey = `${host}:${port}:${user}`;
+  if (cachedTransporter && cachedConfigKey === configKey) {
+    return cachedTransporter;
+  }
+
+  cachedTransporter = nodemailer.createTransport({
     host,
     port,
     secure: port === 465,
+    pool: true,
+    maxConnections: 3,
+    maxMessages: 50,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
     auth: { user, pass },
   });
+  cachedConfigKey = configKey;
+
+  return cachedTransporter;
 }
 
 async function deliverEmail(
