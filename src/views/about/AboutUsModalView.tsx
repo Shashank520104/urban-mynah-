@@ -85,21 +85,21 @@ export const AboutUsModalView: React.FC = () => {
 
             <div className="absolute left-0 top-0 bottom-0 w-3 bg-gradient-to-r from-gray-200 to-transparent" />
 
-            <div className="font-mono text-xs sm:text-sm text-[#2B2B28] leading-[2.2] tracking-wider uppercase space-y-4">
+            <div className="font-serif italic text-sm sm:text-base text-[#2B2B28] leading-relaxed space-y-4">
               <p>
-                HELLO, I'M SRIWANI CHOUDHARY, FOUNDER OF URBAN MYNAH. I'M A NIFT GRADUATE, AND THIS HOMEGROWN BUSINESS GREW OUT OF MY CHILDHOOD INTERESTS AND MY WISH TO BUILD SOMETHING OF MY OWN.
+                Hello, I&apos;m Sriwani Choudhary, founder of Urban Mynah. I&apos;m a NIFT graduate, and this homegrown business grew out of my childhood interests and my wish to build something of my own.
               </p>
 
               <p>
-                THROUGH URBAN MYNAH, I CREATE HANDCRAFTED DÉCOR, INCLUDING WALL HANGINGS, CANVAS PAINTINGS, AND JEWELLERY MADE FROM NATURAL FIBRES.
+                Through Urban Mynah, I create handcrafted décor, including wall hangings, canvas paintings, and jewellery made from natural fibres.
               </p>
 
               <p>
-                I HOPE EACH PIECE FINDS A HOME AND BRINGS A SMILE TO THE PERSON WHO OWNS IT. THANK YOU FOR BEING HERE AND LETTING ME SHARE MY WORK WITH YOU.
+                I hope each piece finds a home and brings a smile to the person who owns it. Thank you for being here and letting me share my work with you.
               </p>
 
-              <div className="pt-4 text-right font-bold text-black tracking-widest">
-                — SRIWANI CHOUDHARY
+              <div className="pt-4 text-right font-semibold text-black tracking-wide">
+                — Sriwani Choudhary
               </div>
             </div>
 
