@@ -19,8 +19,8 @@ export default {
         }
       },
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
-        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+        sans: ['"Times New Roman"', 'Times', 'Georgia', 'serif'],
+        serif: ['"Times New Roman"', 'Times', '"Playfair Display"', 'Georgia', 'serif'],
         handwriting: ['"Caveat"', 'cursive'],
         mono: ['monospace']
       },

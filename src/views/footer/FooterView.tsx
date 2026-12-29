@@ -30,18 +30,15 @@ export const FooterView: React.FC = () => {
 
           <div className="md:col-span-6 space-y-4">
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center">
               <img
-                src="/urban-mynah-monogram-padded.png"
-                alt="Urban Mynah UM Logo"
-                className="w-10 h-10 object-contain shrink-0"
+                src="/urban-mynah-monogram.png"
+                alt="Urban Mynah"
+                className="h-14 sm:h-16 object-contain mix-blend-multiply"
                 onError={(e) => {
-                  (e.target as HTMLElement).style.display = 'none';
+                  (e.target as HTMLImageElement).src = '/assets/canva/logo.png';
                 }}
               />
-              <span className="font-bold text-xl tracking-super uppercase font-serif text-black">
-                URBAN MYNAH
-              </span>
             </div>
 
             <div className="bg-white p-5 sm:p-6 rounded-xs shadow-xs border border-[#CCCCCC] max-w-md space-y-3">

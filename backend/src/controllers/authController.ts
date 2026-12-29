@@ -10,6 +10,7 @@ import {
   JwtPayload,
 } from '../middlewares/authMiddleware.js';
 import { User, toPublicUser } from '../models/userModel.js';
+import { sendLoginAlertEmail, sendWelcomeEmail } from '../services/emailService.js';
 
 export async function register(req: Request, res: Response): Promise<void> {
   const { name, email, password } = req.body as {
@@ -58,6 +59,8 @@ export async function register(req: Request, res: Response): Promise<void> {
 
   store.users.push(newUser);
   writeStore(store);
+
+  void sendWelcomeEmail(newUser);
 
   res.status(201).json({
     success: true,
@@ -125,6 +128,8 @@ export async function login(req: Request, res: Response): Promise<void> {
   };
 
   const token = jwt.sign(payload, JWT_SECRET, options);
+
+  void sendLoginAlertEmail(user);
 
   res.status(200).json({
     success: true,
