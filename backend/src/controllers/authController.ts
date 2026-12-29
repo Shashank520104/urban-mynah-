@@ -102,6 +102,10 @@ export async function login(req: Request, res: Response): Promise<void> {
   }
 
   const sessionId = crypto.randomUUID();
+  const oneDayAgo = Date.now() - 24 * 60 * 60 * 1000;
+  store.sessions = store.sessions.filter(
+    (s) => new Date(s.createdAt).getTime() > oneDayAgo
+  );
   store.sessions.push({
     sessionId,
     userId: user.id,

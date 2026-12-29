@@ -151,7 +151,10 @@ export async function initDatabase(): Promise<void> {
     return;
   }
 
-  await mongoose.connect(mongoUri);
+  await mongoose.connect(mongoUri, {
+    maxPoolSize: 10,
+    serverSelectionTimeoutMS: 5000,
+  });
   mongoEnabled = true;
 
   const [products, orders, customisations, subscribers, users, reviews, sessions] =

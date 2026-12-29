@@ -1,6 +1,7 @@
 import path from 'path';
 import express, { NextFunction, Request, Response } from 'express';
 import cors from 'cors';
+import compression from 'compression';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import authRoutes from './routes/authRoutes.js';
@@ -13,6 +14,7 @@ import paymentRoutes from './routes/paymentRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 
 const app = express();
+app.set('trust proxy', 1);
 
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
   .split(',')
@@ -41,6 +43,7 @@ app.use(
   })
 );
 
+app.use(compression());
 app.use(express.json({ limit: '1mb' }));
 app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
 
@@ -70,6 +73,10 @@ const writeLimiter = rateLimit({
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', service: 'urban-mynah-backend' });
+});
+
+app.get('/api/ping', (_req, res) => {
+  res.status(200).send('pong');
 });
 
 app.use('/api/auth/login', authLimiter);

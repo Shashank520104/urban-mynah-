@@ -13,6 +13,7 @@ import {
   fetchAllProductsApi,
   publishProductApi,
   updateProductApi,
+  wakeUpBackendApi,
 } from '../models/productApiModel';
 
 interface ShopContextType {
@@ -93,6 +94,7 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [isProductsLoading, setIsProductsLoading] = useState<boolean>(true);
 
   useEffect(() => {
+    wakeUpBackendApi();
     const loadCatalog = async () => {
       try {
         const apiProducts = await fetchAllProductsApi();

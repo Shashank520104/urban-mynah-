@@ -14,17 +14,25 @@ export interface NewProductInput {
   materials?: string;
 }
 
+export function wakeUpBackendApi(): void {
+  fetch(`${API_BASE_URL}/ping`).catch(() => {});
+}
+
 export async function fetchAllProductsApi(): Promise<Product[] | null> {
-  try {
-    const res = await fetch(`${API_BASE_URL}/products`);
-    const body = await res.json();
-    if (res.ok && body.success && Array.isArray(body.products)) {
-      return body.products as Product[];
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/products`);
+      const body = await res.json();
+      if (res.ok && body.success && Array.isArray(body.products)) {
+        return body.products as Product[];
+      }
+    } catch {
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 1500));
+      }
     }
-    return null;
-  } catch {
-    return null;
   }
+  return null;
 }
 
 export async function publishProductApi(
