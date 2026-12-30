@@ -20,6 +20,7 @@ export const ProductDetailModalView: React.FC = () => {
     isWishlisted,
     setIsSearchOpen,
     setIsCartOpen,
+    setStartCheckoutNow,
     setIsProfileOpen,
     openCustomisation,
     cartItemCount,
@@ -77,6 +78,8 @@ export const ProductDetailModalView: React.FC = () => {
   const handleBuyNow = () => {
     addToCart(selectedProduct, 1);
     closeProductDetail();
+    setStartCheckoutNow(true);
+    setIsCartOpen(true);
   };
 
   return (

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   X,
   Heart,
@@ -91,6 +91,7 @@ export const ProfileModalView: React.FC = () => {
   const [myOrders, setMyOrders] = useState<OrderRecord[]>([]);
   const [allOrders, setAllOrders] = useState<OrderRecord[]>([]);
   const [customisations, setCustomisations] = useState<CustomisationRecord[]>([]);
+  const ordersSectionRef = useRef<HTMLDivElement | null>(null);
   const [prodName, setProdName] = useState('');
   const [prodPrice, setProdPrice] = useState('');
   const [prodCategory, setProdCategory] = useState<CategoryType>('WALL HANGING');
@@ -618,7 +619,7 @@ export const ProfileModalView: React.FC = () => {
 
               {user.role === 'USER' && (
                 <div className="space-y-3">
-                  <div className="p-4 bg-[#FAF9F7] border border-[#E8E8E8] rounded-xs flex items-center justify-between gap-3">
+                  <div className="p-4 bg-[#FAF9F7] border border-[#E8E8E8] rounded-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <h4 className="text-xs font-bold uppercase tracking-wider text-black">
                         Your Studio Bag & Orders
@@ -629,20 +630,38 @@ export const ProfileModalView: React.FC = () => {
                           : 'Browse handcrafted pieces and add items to your bag.'}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsProfileOpen(false);
-                        setIsCartOpen(true);
-                      }}
-                      className="px-3 py-1.5 bg-[#1C1C1A] hover:bg-black text-white text-[10px] font-bold uppercase tracking-wider rounded-xs flex items-center gap-1.5 shrink-0"
-                    >
-                      <ShoppingBag className="w-3.5 h-3.5" />
-                      <span>View Bag</span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsProfileOpen(false);
+                          setIsCartOpen(true);
+                        }}
+                        className="px-3 py-1.5 bg-[#1C1C1A] hover:bg-black text-white text-[10px] font-bold uppercase tracking-wider rounded-xs flex items-center gap-1.5"
+                      >
+                        <ShoppingBag className="w-3.5 h-3.5" />
+                        <span>Go to Bag / Cart</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          ordersSectionRef.current?.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'nearest',
+                          });
+                        }}
+                        className="px-3 py-1.5 bg-white hover:bg-[#FDE7B8] border border-[#DCDCDC] hover:border-black text-[#1C1C1A] text-[10px] font-bold uppercase tracking-wider rounded-xs flex items-center gap-1.5 transition-colors"
+                      >
+                        <ClipboardList className="w-3.5 h-3.5" />
+                        <span>Go to Orders</span>
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="p-4 bg-[#FAF9F7] border border-[#E8E8E8] rounded-xs space-y-2.5">
+                  <div
+                    ref={ordersSectionRef}
+                    className="p-4 bg-[#FAF9F7] border border-[#E8E8E8] rounded-xs space-y-2.5"
+                  >
                     <h4 className="text-xs font-bold uppercase tracking-widest text-black flex items-center gap-1.5">
                       <ClipboardList className="w-4 h-4 text-[#1C1C1A]" />
                       <span>My Orders ({myOrders.length})</span>
@@ -1205,8 +1224,8 @@ export const ProfileModalView: React.FC = () => {
               Need Assistance with an Order?
             </h5>
             <p className="text-[11px] text-gray-600">
-              Artisan Sriwani Choudhary and team are available for personal
-              consultations, custom sizing, and order tracking.
+              Artisan Sriwani Choudhary is available for personal consultations,
+              custom sizing, and order tracking.
             </p>
             <div className="pt-2 flex flex-wrap gap-4 text-[11px] font-bold text-[#1C1C1A]">
               <a

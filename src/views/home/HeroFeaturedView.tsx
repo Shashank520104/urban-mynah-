@@ -5,8 +5,10 @@ import { useShopController } from '../../controllers/useShopController';
 export const HeroFeaturedView: React.FC = () => {
   const { allProducts, openProductDetail } = useShopController();
 
-  const houseHanging = allProducts.find((p) => p.id === 'wh-1') || allProducts[0];
-  const windowHanging = allProducts.find((p) => p.id === 'wh-2') || allProducts[1];
+  const crescentMoonHanging =
+    allProducts.find((p) => p.id === 'wh-6') || allProducts[0];
+  const windowHanging =
+    allProducts.find((p) => p.id === 'wh-2') || allProducts[1];
 
   return (
     <section className="w-full bg-[#FAF9F7] overflow-hidden border-b border-[#EBEBEB]">
@@ -15,10 +17,10 @@ export const HeroFeaturedView: React.FC = () => {
           <p className="text-xs sm:text-sm font-medium text-[#1C1C1A] tracking-wide">
             Handcrafted Dreamcatchers &amp; Mixed-Media Wall Art — Made to Order in India
           </p>
-          {houseHanging && (
+          {crescentMoonHanging && (
             <button
               type="button"
-              onClick={() => openProductDetail(houseHanging)}
+              onClick={() => openProductDetail(crescentMoonHanging)}
               className="self-start sm:self-auto px-4 py-1.5 bg-[#1C1C1A] hover:bg-black text-white text-[10px] font-bold uppercase tracking-widest rounded-xs"
             >
               Shop Collection
@@ -26,36 +28,38 @@ export const HeroFeaturedView: React.FC = () => {
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 min-h-[400px] sm:min-h-[480px]">
+        <div className="grid grid-cols-1 md:grid-cols-2">
           <div
-            onClick={() => houseHanging && openProductDetail(houseHanging)}
-            className="md:col-span-5 relative group cursor-pointer overflow-hidden border-b md:border-b-0 md:border-r border-[#EBEBEB] bg-[#2E362C]"
+            onClick={() =>
+              crescentMoonHanging && openProductDetail(crescentMoonHanging)
+            }
+            className="relative h-[400px] sm:h-[460px] md:h-[480px] group cursor-pointer overflow-hidden border-b md:border-b-0 md:border-r border-[#EBEBEB] bg-[#2E362C] flex items-center justify-center p-3"
           >
             <img
               src="/assets/canva/hero_wall_hanging.jpg"
-              alt="House Shaped Wall Hanging"
-              className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+              alt="Crescent Moon Crystal Dreamcatcher"
+              className="w-full h-full object-contain object-center group-hover:scale-105 transition-transform duration-700"
             />
-            <div className="absolute inset-0 bg-black/10 group-hover:bg-black/20 transition-colors" />
-            {houseHanging && (
-              <div className="absolute bottom-4 left-4 bg-white/95 backdrop-blur-xs px-3.5 py-1.5 rounded-xs text-[11px] font-semibold tracking-wider text-black">
-                EXPLORE HOUSE HANGING • ₹{houseHanging.price}
+            <div className="absolute inset-0 bg-black/5 group-hover:bg-black/15 transition-colors pointer-events-none" />
+            {crescentMoonHanging && (
+              <div className="absolute bottom-4 left-4 bg-white/95 backdrop-blur-xs px-3.5 py-1.5 rounded-xs text-[11px] font-semibold tracking-wider text-black shadow-xs">
+                EXPLORE CRESCENT MOON • ₹{crescentMoonHanging.price}
               </div>
             )}
           </div>
 
           <div
             onClick={() => windowHanging && openProductDetail(windowHanging)}
-            className="md:col-span-7 relative group cursor-pointer overflow-hidden bg-[#ECE4DB]"
+            className="relative h-[400px] sm:h-[460px] md:h-[480px] group cursor-pointer overflow-hidden bg-[#ECE4DB] flex items-center justify-center p-3"
           >
             <img
               src="/assets/canva/hero_window_hanging.jpg"
               alt="Window Framed Wall Hanging"
-              className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+              className="w-full h-full object-contain object-center group-hover:scale-105 transition-transform duration-700"
             />
-            <div className="absolute inset-0 bg-black/5 group-hover:bg-black/15 transition-colors" />
+            <div className="absolute inset-0 bg-black/5 group-hover:bg-black/15 transition-colors pointer-events-none" />
             {windowHanging && (
-              <div className="absolute bottom-4 right-4 bg-[#FDE7B8] px-4 py-2 rounded-xs text-xs font-bold tracking-wider text-black shadow-sm">
+              <div className="absolute bottom-4 left-4 bg-[#FDE7B8] px-4 py-2 rounded-xs text-xs font-bold tracking-wider text-black shadow-sm">
                 VIEW WINDOW HANGING • ₹{windowHanging.price}
               </div>
             )}

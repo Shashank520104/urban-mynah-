@@ -43,6 +43,8 @@ interface ShopContextType {
 
   isCartOpen: boolean;
   setIsCartOpen: (isOpen: boolean) => void;
+  startCheckoutNow: boolean;
+  setStartCheckoutNow: (start: boolean) => void;
   isSearchOpen: boolean;
   setIsSearchOpen: (isOpen: boolean) => void;
   isFilterOpen: boolean;
@@ -185,6 +187,7 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   });
 
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [startCheckoutNow, setStartCheckoutNow] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
@@ -193,6 +196,47 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [customisationProduct, setCustomisationProduct] = useState<Product | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    const anyModalOpen =
+      isCartOpen ||
+      isSearchOpen ||
+      isFilterOpen ||
+      isAboutOpen ||
+      isProfileOpen ||
+      isCustomisationOpen ||
+      Boolean(selectedProduct);
+
+    if (!anyModalOpen) return;
+
+    const scrollY = window.scrollY;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    document.body.style.position = 'fixed';
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.left = '0';
+    document.body.style.right = '0';
+    document.body.style.width = '100%';
+
+    return () => {
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+      document.body.style.position = '';
+      document.body.style.top = '';
+      document.body.style.left = '';
+      document.body.style.right = '';
+      document.body.style.width = '';
+      window.scrollTo(0, scrollY);
+    };
+  }, [
+    isCartOpen,
+    isSearchOpen,
+    isFilterOpen,
+    isAboutOpen,
+    isProfileOpen,
+    isCustomisationOpen,
+    selectedProduct,
+  ]);
 
   useEffect(() => {
     const handleGlobalEscape = (e: KeyboardEvent) => {
@@ -286,7 +330,6 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     });
 
     showToast(`Added "${product.name}" to your cart!`);
-    setIsCartOpen(true);
   };
 
   const removeFromCart = (productId: string) => {
@@ -421,6 +464,8 @@ export const ShopProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         isWishlisted,
         isCartOpen,
         setIsCartOpen,
+        startCheckoutNow,
+        setStartCheckoutNow,
         isSearchOpen,
         setIsSearchOpen,
         isFilterOpen,

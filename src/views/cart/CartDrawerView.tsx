@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   X,
@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   Copy,
   QrCode,
+  MapPin,
 } from 'lucide-react';
 import { useShopController } from '../../controllers/useShopController';
 import { useAuthController } from '../../controllers/useAuthController';
@@ -27,6 +28,8 @@ export const CartDrawerView: React.FC = () => {
   const {
     isCartOpen,
     setIsCartOpen,
+    startCheckoutNow,
+    setStartCheckoutNow,
     cart,
     allProducts,
     addToCart,
@@ -42,6 +45,14 @@ export const CartDrawerView: React.FC = () => {
 
   const [step, setStep] = useState<DrawerStep>('cart');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isLocating, setIsLocating] = useState(false);
+
+  useEffect(() => {
+    if (isCartOpen && startCheckoutNow && cart.length > 0) {
+      setStep('checkout');
+      setStartCheckoutNow(false);
+    }
+  }, [isCartOpen, startCheckoutNow, cart.length, setStartCheckoutNow]);
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -138,6 +149,11 @@ export const CartDrawerView: React.FC = () => {
   const handleProceedFromShipping = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (!/^\d{10}$/.test(phone.trim())) {
+      showToast('Please enter a valid 10-digit mobile number (numbers only).');
+      return;
+    }
+
     setIsSubmitting(true);
     const config = await fetchUpiConfigApi();
     const upiLink = `upi://pay?pa=${encodeURIComponent(config.upiId)}&pn=${encodeURIComponent(config.payeeName)}&am=${cartTotal}&cu=INR&tn=${encodeURIComponent('Urban Mynah Order')}`;
@@ -169,6 +185,107 @@ export const CartDrawerView: React.FC = () => {
     if (!upiInfo) return;
     navigator.clipboard?.writeText(upiInfo.upiId);
     showToast(`Copied UPI ID: ${upiInfo.upiId}`);
+  };
+
+  const handleUseCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      showToast('Location detection is not supported in this browser.');
+      return;
+    }
+
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        try {
+          const { latitude, longitude } = position.coords;
+
+          let formattedAddress = '';
+          let detectedCity = '';
+          let detectedPin = '';
+
+          try {
+            const bdcRes = await fetch(
+              `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
+            );
+            if (bdcRes.ok) {
+              const bdc = await bdcRes.json();
+              const parts = [
+                bdc.locality,
+                bdc.city,
+                bdc.principalSubdivision,
+                bdc.countryName,
+              ].filter(Boolean);
+              formattedAddress = Array.from(new Set(parts)).join(', ');
+              detectedCity = bdc.city || bdc.locality || '';
+              detectedPin = (bdc.postcode || '')
+                .toString()
+                .replace(/\D/g, '')
+                .slice(0, 6);
+            }
+          } catch {}
+
+          if (!detectedPin || !formattedAddress) {
+            try {
+              const osmRes = await fetch(
+                `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&addressdetails=1`,
+                { headers: { Accept: 'application/json' } }
+              );
+              if (osmRes.ok) {
+                const osm = await osmRes.json();
+                const addr = osm?.address || {};
+                const streetParts = [
+                  addr.house_number,
+                  addr.road,
+                  addr.neighbourhood || addr.suburb,
+                  addr.state_district,
+                ].filter(Boolean);
+                if (streetParts.length > 0) {
+                  formattedAddress = streetParts.join(', ');
+                } else if (!formattedAddress && osm?.display_name) {
+                  formattedAddress = osm.display_name;
+                }
+                if (!detectedCity) {
+                  detectedCity =
+                    addr.city || addr.town || addr.village || addr.county || '';
+                }
+                if (!detectedPin) {
+                  detectedPin = (addr.postcode || '')
+                    .toString()
+                    .replace(/\D/g, '')
+                    .slice(0, 6);
+                }
+              }
+            } catch {}
+          }
+
+          if (!formattedAddress) {
+            formattedAddress = `Lat ${latitude.toFixed(5)}, Lng ${longitude.toFixed(5)}`;
+          }
+
+          setAddress(formattedAddress);
+          if (detectedCity) setCity(detectedCity);
+          if (detectedPin) setPincode(detectedPin);
+          showToast('Current location added to shipping address!');
+        } catch {
+          showToast('Unable to fetch address details. Please type manually.');
+        } finally {
+          setIsLocating(false);
+        }
+      },
+      (geoError) => {
+        setIsLocating(false);
+        if (geoError.code === geoError.PERMISSION_DENIED) {
+          showToast(
+            'Location access blocked. Please allow location in browser settings.'
+          );
+        } else {
+          showToast(
+            'Could not detect location right now. Please enter address manually.'
+          );
+        }
+      },
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
+    );
   };
 
   const whatsappMessage = encodeURIComponent(
@@ -411,17 +528,34 @@ export const CartDrawerView: React.FC = () => {
                   type="tel"
                   required
                   minLength={10}
+                  inputMode="numeric"
+                  pattern="[0-9]{10}"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+91 98765 43210"
+                  onChange={(e) =>
+                    setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
+                  }
+                  placeholder="9876543210"
                   className="w-full px-3 py-2 text-xs bg-[#F9F9F9] border border-[#DCDCDC] rounded-xs focus:outline-none focus:border-black"
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-600 mb-1">
-                  Shipping Address
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-600">
+                    Shipping Address
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleUseCurrentLocation}
+                    disabled={isLocating}
+                    className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#1C1C1A] hover:underline disabled:opacity-50"
+                  >
+                    <MapPin className="w-3 h-3" />
+                    <span>
+                      {isLocating ? 'Detecting...' : 'Use Current Location'}
+                    </span>
+                  </button>
+                </div>
                 <textarea
                   required
                   rows={2}

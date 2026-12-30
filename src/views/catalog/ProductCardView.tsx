@@ -1,5 +1,5 @@
-import React from 'react';
-import { Heart, ShoppingBag } from 'lucide-react';
+import React, { useState } from 'react';
+import { Check, Heart, ShoppingBag } from 'lucide-react';
 import { Product } from '../../models/productModel';
 import { useShopController } from '../../controllers/useShopController';
 
@@ -10,6 +10,7 @@ interface ProductCardProps {
 export const ProductCardView: React.FC<ProductCardProps> = ({ product }) => {
   const { openProductDetail, toggleWishlist, isWishlisted, addToCart } =
     useShopController();
+  const [justAdded, setJustAdded] = useState(false);
   const wishlisted = isWishlisted(product.id);
 
   return (
@@ -21,15 +22,15 @@ export const ProductCardView: React.FC<ProductCardProps> = ({ product }) => {
     >
       <div className="relative w-full aspect-[4/5] bg-[#F5F3EE] overflow-hidden flex items-center justify-center p-2">
         {!product.inStock ? (
-          <div className="absolute top-2.5 left-2.5 z-10">
-            <span className="bg-[#1C1C1A] text-white text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-xs">
+          <div className="absolute top-2.5 left-2.5 right-12 z-10 flex items-center">
+            <span className="inline-flex items-center whitespace-nowrap leading-none bg-[#1C1C1A] text-white text-[10px] font-bold uppercase tracking-widest px-2.5 py-1.5 rounded-xs">
               Sold Out
             </span>
           </div>
         ) : (
           product.tag && (
-            <div className="absolute top-2.5 left-2.5 z-10">
-              <span className="bg-white/95 backdrop-blur-xs text-[#1C1C1A] text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-xs shadow-xs border border-[#EAEAEA]">
+            <div className="absolute top-2.5 left-2.5 right-12 z-10 flex items-center">
+              <span className="inline-flex items-center whitespace-nowrap leading-none bg-white/95 backdrop-blur-xs text-[#1C1C1A] text-[10px] font-bold uppercase tracking-widest px-2.5 py-1.5 rounded-xs shadow-xs border border-[#EAEAEA]">
                 {product.tag}
               </span>
             </div>
@@ -100,11 +101,26 @@ export const ProductCardView: React.FC<ProductCardProps> = ({ product }) => {
           onClick={(e) => {
             e.stopPropagation();
             addToCart(product, 1);
+            setJustAdded(true);
+            setTimeout(() => setJustAdded(false), 1500);
           }}
-          className="w-full py-2 px-3 bg-white hover:bg-[#FDE7B8] border border-[#DCDCDC] hover:border-black text-[#1C1C1A] text-[10px] font-bold uppercase tracking-widest rounded-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className={`w-full py-2 px-3 border text-[#1C1C1A] text-[10px] font-bold uppercase tracking-widest rounded-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+            justAdded
+              ? 'bg-[#FDE7B8] border-black'
+              : 'bg-white hover:bg-[#FDE7B8] border-[#DCDCDC] hover:border-black'
+          }`}
         >
-          <ShoppingBag className="w-3.5 h-3.5" />
-          <span>{product.inStock ? 'Add to Bag' : 'Out of Stock'}</span>
+          {justAdded ? (
+            <>
+              <Check className="w-3.5 h-3.5" />
+              <span>Added to Bag</span>
+            </>
+          ) : (
+            <>
+              <ShoppingBag className="w-3.5 h-3.5" />
+              <span>{product.inStock ? 'Add to Bag' : 'Out of Stock'}</span>
+            </>
+          )}
         </button>
       </div>
     </div>

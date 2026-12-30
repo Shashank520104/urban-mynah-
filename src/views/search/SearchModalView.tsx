@@ -70,7 +70,7 @@ export const SearchModalView: React.FC = () => {
           </button>
         </div>
 
-        <div className="p-3 bg-white border-b border-[#F0F0F0] flex items-center gap-2 overflow-x-auto no-scrollbar text-[11px] font-bold tracking-wider uppercase text-gray-600">
+        <div className="p-3 bg-white border-b border-[#F0F0F0] flex flex-wrap items-center gap-2 text-[11px] font-bold tracking-wider uppercase text-gray-600">
           <span className="text-gray-400">QUICK:</span>
           {['WALL HANGING', 'CANVAS PAINTING', 'ACCESORIES', 'BOOKMARKS'].map((cat) => (
             <button

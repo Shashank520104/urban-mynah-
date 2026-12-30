@@ -63,6 +63,17 @@ export function createOrder(req: AuthRequest, res: Response): void {
     return;
   }
 
+  if (
+    customerDetails?.phone &&
+    !/^\d{10}$/.test(customerDetails.phone.trim())
+  ) {
+    res.status(400).json({
+      success: false,
+      message: 'Please enter a valid 10-digit mobile number (numbers only).',
+    });
+    return;
+  }
+
   const cleanUtr = utrNumber?.trim();
 
   if (!paymentId && (!cleanUtr || cleanUtr.length < 8)) {
